@@ -1,19 +1,5 @@
 # Worklist
 
-## t007: Rig and poses
-
-Estimate: 2.5 h
-Depends on: t005
-
-A joint hierarchy for Poe (root, spine, chest, neck, head, jaw, ears,
-four two-segment legs, three-segment tail) posed by joint-angle targets:
-stand, sit, lie, curled nap and sprawl nap poses, with smooth eased
-transitions between them (getting up, lying down, a shake-off of sleep).
-Procedural life layers on top: breathing ribs, idle head motion, tail
-motion, occasional ear and paw twitches, all deterministic under `step()`.
-Done: probes report the current pose and a transition completes over
-simulated time; views show him standing, sitting and lying naturally.
-
 ## t008: Running laps around the ottoman
 
 Estimate: 2.5 h

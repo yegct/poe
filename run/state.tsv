@@ -83,3 +83,6 @@
 2026-12-22T09:42:54.761Z	t007	phase	phase=implement-1;secs=8016;in=146273;out=198080;exit=0;steps=131;tools=146;ctxMax=253313;compactions=1;reasoning=0.86;tps=26;longestStep=858;firstEdit=2127;checks=16;checkSecs=119;ppTps=504;srvTps=26.8;drafted=213726;accepted=130928
 2026-12-22T09:43:19.945Z	t007	check	kind=verify;secs=25;views=17;code=0
 2026-12-22T09:43:19.945Z	t007	attempt-ended	n=1;result=pass;secs=8016;banked=0;out=scratch/checks/t007/verify-1
+2026-12-22T09:46:48.937Z	t007	phase	phase=verdict-1;secs=207;in=17610;out=4466;exit=0;steps=5;tools=6;ctxMax=21950;compactions=0;reasoning=0.72;tps=26.9;longestStep=123;checks=0;ppTps=481;srvTps=26.4;drafted=4203;accepted=2036
+2026-12-22T09:46:48.937Z	t007	verdict	n=1;result=accept
+2026-12-22T09:46:50.951Z	t007	accepted	attempt=1;secs=8016;est=2.5
