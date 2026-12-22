@@ -1,18 +1,5 @@
 # Worklist
 
-## t008: Running laps around the ottoman
-
-Estimate: 2.5 h
-Depends on: t007
-
-The running behaviour: Poe runs around and around the ottoman with a
-procedural quadruped gait, varying speed, body leaning into the turns,
-ears flapping with a secondary lag, and paws skidding a little on the
-corners; he transitions from standing into the run and back. Done: after
-enough simulated steps a probe shows his position has traced a loop around
-the ottoman's location, and views show a running pose with lean and ear
-flap.
-
 ## t009: Napping on the couch
 
 Estimate: 2 h
