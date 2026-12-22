@@ -48,3 +48,8 @@
   texture and the measured comparison difference (e.g. "differs by 2 from
   rgb(...)"), so a comparison's baseline is visible from the current build
   before the feature exists.
+- (machine) The project has no `node_modules`, so node cannot resolve the
+  bare `three` specifier in `src/` modules. The installed library lives at
+  `/opt/llm-harness/node_modules/three`; a `module.register()` resolve hook
+  mapping `three` to its `build/three.module.js` lets scratch scripts
+  unit-test `src/` modules (camera maths, easing) in node without a browser.

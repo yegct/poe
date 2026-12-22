@@ -10,6 +10,7 @@ import { buildRoom } from './room.js';
 import { buildLighting } from './lighting.js';
 import { buildFurniture } from './furniture.js';
 import { buildPoe } from './dog/model.js';
+import { createDirector } from './camera/director.js';
 
 const params = new URLSearchParams(window.location.search);
 const harness = params.has('harness');
@@ -50,14 +51,26 @@ const poe = buildPoe(scene, {
   initialBehavior: params.get('behav') || 'idle',
 });
 
-// Static camera presets for checks (cam=sofa, cam=ottoman, cam=body); a
-// missing or unknown value keeps the default wide shot.
+// Static camera presets for checks (cam=sofa, cam=ottoman, cam=body, ...):
+// placed instantly, and the directed camera stands down while they hold.
+// A missing, unknown or "wide" value selects the directed wide shot, the
+// default view.
 const presets = { ...furniture.presets, ...poe.presets };
-const camPreset = presets[params.get('cam')];
+const camParam = params.get('cam');
+const camPreset = camParam && camParam !== 'wide' ? presets[camParam] : null;
 if (camPreset) {
   camera.position.set(...camPreset.pos);
   camera.lookAt(...camPreset.target);
 }
+
+// The directed camera (t011): the drifting wide shot, the glide to the face
+// close-up, the follow shift and the portrait field-of-view adaptation.
+const director = createDirector(camera, {
+  wide: { pos: [0, 2.0, 5.5], target: [0, 0.9, 0] },
+  face: presets.face,
+  getSubject: () => poe.position(),
+});
+director.setStatic(!!camPreset);
 
 function applySim() {
   const t = clock.t;
@@ -65,6 +78,7 @@ function applySim() {
   lastT = t;
   lighting.update(t);
   poe.update(t, dt);
+  director.update(t, dt);
 }
 
 // --- simulation clock ---------------------------------------------------
@@ -171,13 +185,26 @@ const demo = {
     return { x: camera.position.x, y: camera.position.y, z: camera.position.z };
   },
 
+  // The directed camera's state (t011): the current shot name ("wide" or
+  // "face", "static" while a cam= preset holds), the vertical field of view
+  // in degrees and whether the follow shift is active.
+  cameraInfo() {
+    return director.info();
+  },
+
   debug: {
     // Rewind to the initial state: time 0, RNG re-seeded, scene re-posed.
     restart() {
       clock.reset();
       lastT = 0;
       poe.reset();
+      director.reset();
       applySim();
+    },
+
+    // Begin a smooth glide to the named shot (t011): "wide" or "face".
+    cameraShot(name) {
+      director.setShot(name);
     },
 
     // Set the jaw's target opening, 0 closed .. 1 wide open; step() moves
