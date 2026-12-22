@@ -9,8 +9,15 @@
 // Everything is applied on top of the rig's pose each frame (after
 // rig.update), and all state advances only with step(), so a replayed step
 // sequence reproduces the run exactly.
+//
+// The nap (t009) lives in dog/nap.js; createBehaviourMachine below routes
+// setBehavior between the run and the nap so the two never fight over the
+// dog root: asking for the nap stops the run, and leaving the nap wakes and
+// climbs down first, starting the requested behaviour (e.g. the run) only
+// once he is back on the floor.
 
 import * as THREE from 'three';
+import { createNapBehaviour } from './nap.js';
 
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
 const smooth01 = (t) => {
@@ -226,5 +233,69 @@ export function createRunBehaviour({ group, joints, ears, center, home }) {
     reset,
     behavior: () => mode,
     runInfo: () => ({ active: running, blend, speed, lean, ear: earAng, skid }),
+  };
+}
+// --- the behaviour machine (t009) ------------------------------------------
+// Routes setBehavior between the run (t008) and the nap (t009) so the two
+// never drive the dog root at once: asking for the nap stops the run, and
+// leaving the nap wakes and climbs down first, starting the requested
+// behaviour (e.g. the run) only once he is back on the floor.
+export function createBehaviourMachine({
+  group,
+  joints,
+  ears,
+  center,
+  home,
+  napSpots,
+  setPose,
+}) {
+  const run = createRunBehaviour({ group, joints, ears, center, home });
+  const nap = createNapBehaviour({ group, joints, setPose, ...napSpots });
+  let pending = null; // behaviour to start once a wake finishes
+
+  function setBehavior(name) {
+    name = name || 'idle';
+    if (name === 'nap') {
+      if (nap.active()) return;
+      run.setBehavior('idle');
+      pending = null;
+      nap.start();
+    } else if (nap.active()) {
+      pending = name;
+      nap.leave();
+    } else {
+      run.setBehavior(name);
+    }
+  }
+
+  function update(t, dt) {
+    run.update(t, dt);
+    const waking = nap.info().state === 'wake';
+    nap.update(t, dt);
+    if (waking && nap.info().state !== 'wake' && pending) {
+      const name = pending;
+      pending = null;
+      run.setBehavior(name);
+    }
+  }
+
+  function reset(initial) {
+    pending = null;
+    nap.reset();
+    if (initial === 'nap') {
+      run.reset('idle');
+      nap.start(); // from the home spot run.reset() just restored
+    } else {
+      run.reset(initial);
+    }
+  }
+
+  return {
+    setBehavior,
+    update,
+    reset,
+    behavior: () => (nap.active() ? 'nap' : run.behavior()),
+    runInfo: () => run.runInfo(),
+    napInfo: () => nap.info(),
   };
 }

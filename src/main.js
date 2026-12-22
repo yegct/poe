@@ -43,9 +43,10 @@ const lighting = buildLighting(scene, renderer);
 const furniture = buildFurniture(scene, renderer);
 
 // Poe's body (t004), standing in the room; the run behaviour (t008) needs
-// the ottoman's centre to lap around.
+// the ottoman's centre to lap around, and the nap (t009) the couch spots.
 const poe = buildPoe(scene, {
   ottomanAt: furniture.ottomanAt(),
+  napSpots: furniture.napSpots(),
   initialBehavior: params.get('behav') || 'idle',
 });
 

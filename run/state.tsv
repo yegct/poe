@@ -130,3 +130,7 @@
 2026-12-22T14:40:55.598Z	t009	started	est=2;base=41a3750080f521dfb743a838e3124d29b2650a5e;title=Napping on the couch
 2026-12-22T15:07:15.487Z	t009	phase	phase=plan;secs=1580;in=56432;out=38836;exit=0;steps=30;tools=41;ctxMax=102172;compactions=0;reasoning=0.88;tps=26.6;longestStep=396;checks=3;checkSecs=54;ppTps=496;srvTps=27.6;drafted=43398;accepted=23621
 2026-12-22T15:07:15.505Z	t009	locked	sha256:efb0f04623d0f17465b71b8c3c4ae2f20a92d09615958d0caa676eeb7725d8d1
+2026-12-22T15:07:15.691Z	t009	attempt	n=1;base=98a9f778c769f15e7c1dbed0a019be71d00665e6
+2026-12-22T16:10:05.709Z	t009	phase	phase=implement-1;secs=3770;in=88118;out=97102;exit=0;steps=92;tools=105;ctxMax=178503;compactions=0;reasoning=0.84;tps=27.5;longestStep=570;firstEdit=1171;checks=18;checkSecs=25;ppTps=430;srvTps=28.4;drafted=106248;accepted=60989
+2026-12-22T16:10:33.052Z	t009	check	kind=verify;secs=27;views=20;code=0
+2026-12-22T16:10:33.052Z	t009	attempt-ended	n=1;result=pass;secs=3770;banked=0;out=scratch/checks/t009/verify-1

@@ -14,6 +14,7 @@ import {
   NAP_POSES,
   UPRIGHT_POSES,
   BREATH_PERIOD,
+  NAP_BREATH_PERIOD,
   TWITCH_SEED,
 } from './poses.js';
 
@@ -187,7 +188,8 @@ export function buildRig(group, parts) {
 
   // --- life layers (pure functions of sim time) ------------------------------------
 
-  const breathAt = (t) => 0.5 + 0.5 * Math.sin((2 * Math.PI * t) / BREATH_PERIOD - Math.PI / 2);
+  const breathAt = (t, period) =>
+    0.5 + 0.5 * Math.sin((2 * Math.PI * t) / period - Math.PI / 2);
   const tailSwayAt = (t) =>
     Math.sin((2 * Math.PI * t) / 2.9) * 0.6 + Math.sin((2 * Math.PI * t) / 1.13 + 1.7) * 0.25;
   const headIdleYawAt = (t) =>
@@ -236,10 +238,18 @@ export function buildRig(group, parts) {
     );
     root.rotation.z += shake * 0.045;
 
-    // Breathing: the ribcage swells and the chest lifts a touch.
-    const b = breathAt(t);
-    chest.position.y = 0 + 0.005 * b;
-    parts.torso.scale.set(1 + 0.02 * b, 1 + 0.035 * b, 1 + 0.012 * b);
+    // Breathing: the ribcage swells and the chest lifts a touch. Napped
+    // (curled or sprawled on the couch) the breath is slower and deeper —
+    // the sleeping rhythm the ribs rise and fall with.
+    const napping = poseName === 'curl' || poseName === 'sprawl';
+    const b = breathAt(t, napping ? NAP_BREATH_PERIOD : BREATH_PERIOD);
+    const deep = napping ? 1 : 0;
+    chest.position.y = (0.005 + 0.006 * deep) * b;
+    parts.torso.scale.set(
+      1 + (0.02 + 0.015 * deep) * b,
+      1 + (0.035 + 0.05 * deep) * b,
+      1 + (0.012 + 0.02 * deep) * b
+    );
 
     // Tail: a slow sway with a quicker flick, calmer when lying down.
     const sway = tailSwayAt(t);

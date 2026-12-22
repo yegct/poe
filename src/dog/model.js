@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { buildFace } from './face.js';
 import { buildGlasses } from './glasses.js';
 import { buildRig } from './rig.js';
-import { createRunBehaviour } from './behaviours.js';
+import { createBehaviourMachine } from './behaviours.js';
 import { buildBody, paintMarkings } from './body.js';
 
 // Where Poe stands: on the rug, left of the ottoman so the default wide
@@ -54,13 +54,18 @@ export function buildPoe(scene, opts = {}) {
     ears: face.ears,
   });
 
-  // --- behaviours (t008) ----------------------------------------------------
-  const behaviours = createRunBehaviour({
+  // --- behaviours (t008 run, t009 nap) -------------------------------------
+  const behaviours = createBehaviourMachine({
     group,
     joints: rig.joints,
     ears: rig.ears,
     center: opts.ottomanAt || { x: 0.15, z: 1.15 },
     home: POE_POS,
+    napSpots: opts.napSpots || {
+      seat: { x: 0.4, y: 0.54, z: -2.72 },
+      front: { x: 0.4, z: -1.8 },
+    },
+    setPose: rig.setPose,
   });
   behaviours.reset(opts.initialBehavior);
 

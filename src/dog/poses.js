@@ -106,4 +106,5 @@ export const UPRIGHT_POSES = new Set(['stand', 'sit']);
 // --- life-layer constants -----------------------------------------------------
 
 export const BREATH_PERIOD = 3.4; // s per breath (~18/min)
+export const NAP_BREATH_PERIOD = 5.8; // s per nap breath (~10/min, deep)
 export const TWITCH_SEED = (SEED ^ 0x7097) >>> 0;

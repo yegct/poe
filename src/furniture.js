@@ -380,6 +380,13 @@ export function buildFurniture(scene, renderer) {
     // World centre of the ottoman (t008): what the run laps around.
     ottomanAt: () => ({ x: OTTOMAN.x, z: OTTOMAN.z }),
 
+    // World spots for the nap (t009): a point on the seat-cushion top the
+    // dog's root rests on, and a spot on the floor in front of the couch.
+    napSpots: () => ({
+      seat: { x: COUCH.x - 0.18, y: 0.55, z: COUCH.z + 0.15 },
+      front: { x: COUCH.x, z: COUCH.z + 1.1 },
+    }),
+
     info() {
       let receiveShadows = true;
       group.traverse((o) => {
