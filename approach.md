@@ -119,6 +119,8 @@ All optional; the default view has no parameters beyond `harness=1`.
 - `cam=sofa`, `cam=ottoman` — static views of those areas.
 - `cam=body` — a static three-quarter view of Poe's whole body (added by
   t004).
+- `cam=side` — a static side-on view of Poe, for pose and gait tuning
+  (added by t007).
 - `behav=<name>` — start in a specific activity: `nap`, `run`, `scratch`,
   `stretch`, `yawn`, `tilt`, `sniff`, or `philosophy` (enter philosopher
   mode immediately).
@@ -143,7 +145,11 @@ Read-only getters used by probes:
   blaze/bib/paws booleans); `poe.face()` (t005: which face features are
   modelled, eye/whisker/tooth counts, ear poses); `poe.jaw()` →
   `{exists, open}` (t005); `poe.behavior()` → current activity name;
-  `poe.glasses()` → boolean.
+  `poe.glasses()` → boolean. t007 adds `poe.pose()` → `{name, blend}`
+  (current pose and its transition progress), `poe.rig()` (joint and
+  segment counts), `poe.life()` (latest breathing, tail, idle and twitch
+  values) and `poe.worldOf(name)` (world position and orientation of a
+  named joint, for gait work).
 - `philosophy()` → `{active, quoteIndex, wordIndex, wordCount, author,
   quote}` (wordIndex is the word being "spoken", for ticker/mouth sync).
 - `ui()` → `{started, panelVisible, muted}`.
@@ -155,6 +161,8 @@ Debug setters, for `js` actions in checks (never by probes):
   chosen quote.
 - `debug.setJawOpen(x)` (t005) — jaw target opening 0..1; `step()` blends
   the jaw pivot towards it.
+- `debug.setPose(name)` (t007) — begin an eased transition to stand, sit,
+  lie, curl or sprawl.
 - `debug.setMuted(bool)`.
 
 ## Key technical choices
