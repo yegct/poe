@@ -114,6 +114,8 @@ All optional; the default view has no parameters beyond `harness=1`.
 - `cam=face` — a static close-up framing of Poe's face (for face/glasses/
   mouth checks).
 - `cam=sofa`, `cam=ottoman` — static views of those areas.
+- `cam=body` — a static three-quarter view of Poe's whole body (added by
+  t004).
 - `behav=<name>` — start in a specific activity: `nap`, `run`, `scratch`,
   `stretch`, `yawn`, `tilt`, `sniff`, or `philosophy` (enter philosopher
   mode immediately).
@@ -133,7 +135,9 @@ Read-only getters used by probes:
 - `camera()` → `{x, y, z}`.
 - `furniture()` → counts and state of the furniture pieces (couch, cushions,
   throw, ottoman, side table, book, mug, ball) and their fabric/shadow flags.
-- `poe.position()` → `{x, y, z}`; `poe.behavior()` → current activity name;
+- `poe.position()` → `{x, y, z}` (t004); `poe.build()`,
+  `poe.castsShadow()`, `poe.markings()` (t004: mesh count, shadow flag,
+  blaze/bib/paws booleans); `poe.behavior()` → current activity name;
   `poe.glasses()` → boolean.
 - `philosophy()` → `{active, quoteIndex, wordIndex, wordCount, author,
   quote}` (wordIndex is the word being "spoken", for ticker/mouth sync).

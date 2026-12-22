@@ -7,7 +7,6 @@
   region zoom crops) only for views that declare region or pixel measures;
   probe-only views get the plain screenshot.
 - The `minTexture` region measure reports mean neighbouring-pixel
-  brightness difference in 0-255 levels, not 0-1: in this project's
-  scenes a mottled wall or the woven rug measures about 3-4, while flat
-  smooth shading stays under about 0.5, so a threshold like 0.05 cannot
-  separate textured from flat and thresholds belong around 0.5-1.
+  brightness difference in 0-255 levels, not 0-1: flat smooth shading
+  stays below about 1 while a textured surface measures a few levels, so
+  thresholds like 0.05 cannot separate textured from flat.
