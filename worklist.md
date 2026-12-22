@@ -1,19 +1,5 @@
 # Worklist
 
-## t002: Room shell and evening light
-
-Estimate: 2 h
-Depends on: t001
-
-The living room shell and its lighting: floor, two walls forming a corner,
-a rug with a procedural woven pattern, and the evening light — warm lamp
-lights, a low hemisphere fill, and an off-screen TV glow light whose colour
-and intensity drift slowly to tint the room (the screen itself is never
-visible). ACES tone mapping, one shadow-casting key light with PCF shadows,
-and a small environment map so future metals read. Done: the default view
-shows a softly lit cosy room corner; a probe confirms the TV glow light
-exists and its colour/intensity change over simulated time.
-
 ## t003: Furniture and small props
 
 Estimate: 2 h
