@@ -1,23 +1,5 @@
 # Worklist
 
-## t001: Page skeleton and test contract
-
-Estimate: 1 h
-Depends on: none
-
-A minimal page that meets the test contract so every later task can be
-checked. `src/index.html` template with the viewport meta, no scrolling,
-`touch-action: none` on the canvas, and the `<!-- HARNESS:BUNDLE -->`
-marker; `src/main.js` with renderer, camera, resize handling, the
-`requestAnimationFrame` loop, a central simulation clock and a seeded RNG
-module (`src/sim.js`). Under `harness=1` simulated time moves only through
-`step()`; `window.__demo` exposes `ready`, `frame` and `step(seconds)`.
-The default view is a simple placeholder subject (a lit sphere or box on a
-soft floor) with the project's tone mapping and colour-space setup, so the
-page is not blank. Done: the page loads within 15 s, the default view is
-not blank, there are no console errors, nothing loads from the network, and
-`step()` visibly advances the scene deterministically.
-
 ## t002: Room shell and evening light
 
 Estimate: 2 h
