@@ -1,19 +1,5 @@
 # Worklist
 
-## t004: Poe's body
-
-Estimate: 2.5 h
-Depends on: t003
-
-Poe's body, standing in the room: deep-chested torso, four legs, thin
-tapered tail, and a basic head/neck volume, built from deformed primitives
-in `src/dog/model.js`. Coat is a warm fawn/red-tan, deepest on the back and
-sides, with the white blaze widening into a chest bib and white paws
-painted as smooth vertex-colour regions; he casts shadows on the floor.
-Done: a recognisable dog-shaped quadruped stands in the room with the right
-build, coat colours and markings; probes expose his position for later
-tasks.
-
 ## t005: Poe's face
 
 Estimate: 3 h
