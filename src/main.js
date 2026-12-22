@@ -128,6 +128,7 @@ const demo = {
     build: () => poe.build(),
     castsShadow: () => poe.castsShadow(),
     markings: () => poe.markings(),
+    coat: () => poe.coat(),
     face: () => poe.face(),
     jaw: () => poe.jaw(),
     glasses: () => poe.glasses(),

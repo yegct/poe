@@ -29,3 +29,7 @@
 - A limb mesh centred under a joint (hanging below the knee) detaches from
   the body mass when the hip pitches: only geometry spanning joint-to-
   joint (hip to knee) stays joined in a posed fold.
+- Vertex-colour painting writes a `color` attribute per mesh's geometry: two
+  meshes sharing one BufferGeometry cannot carry different paint — the later
+  pass overwrites the shared attribute, so the first mesh's paint silently
+  disappears while vertex counters recorded during its pass still report it.
