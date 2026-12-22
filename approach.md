@@ -65,6 +65,12 @@ lines:
   `dog/extras.js` (stretch, yawn, head tilt, sniff), each file kept under
   ~400 lines. Philosopher mode's dog state (sits still, mouth animated)
   comes with t012.
+- `dog/react.js` (t014) — the tap reaction: a raycast hit on a dog mesh
+  logs a soft woof and reacts to the current activity (napping → startled
+  snort, wake-up and stretch; running → gait fades to a skid and he faces
+  the camera; scratching → the scratch pauses with a head tilt; anything
+  else → pause and look), composed as joint overlays after the behaviour;
+  when it ends the machine picks a new activity.
 - `camera/director.js` — directed camera, no user control: a slightly
   raised wide shot of couch/ottoman/rug with a slow drift, a glide to a
   face close-up and back, and a smooth shift that follows Poe when he goes
@@ -164,7 +170,9 @@ Read-only getters used by probes:
   values) and `poe.worldOf(name)` (world position and orientation of a
   named joint, for gait work). t010 adds `poe.scratch()` →
   `{active, leg, cycle, shake}`, `poe.extra()` → `{name, amount}` and
-  `poe.choices()` (the chooser's picks, in order).
+  `poe.choices()` (the chooser's picks, in order). t014 adds
+  `poe.reaction()` → `{name, t}` of the most recent tap reaction (null if
+  never tapped).
 - `philosophy()` → `{active, quoteIndex, wordIndex, wordCount, author,
   quote, total}` (wordIndex is the word being "spoken", for ticker/mouth
   sync; total is the number of parsed quotes).
