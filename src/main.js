@@ -9,6 +9,7 @@ import { Clock } from './sim.js';
 import { buildRoom } from './room.js';
 import { buildLighting } from './lighting.js';
 import { buildFurniture } from './furniture.js';
+import { buildPoe } from './dog/model.js';
 
 const params = new URLSearchParams(window.location.search);
 const harness = params.has('harness');
@@ -41,34 +42,19 @@ const room = buildRoom(scene, renderer);
 const lighting = buildLighting(scene, renderer);
 const furniture = buildFurniture(scene, renderer);
 
-// Static camera presets for checks (cam=sofa, cam=ottoman); a missing or
-// unknown value keeps the default wide shot.
-const camPreset = furniture.presets[params.get('cam')];
+// Poe's body (t004), standing in the room.
+const poe = buildPoe(scene);
+
+// Static camera presets for checks (cam=sofa, cam=ottoman, cam=body); a
+// missing or unknown value keeps the default wide shot.
+const presets = { ...furniture.presets, ...poe.presets };
+const camPreset = presets[params.get('cam')];
 if (camPreset) {
   camera.position.set(...camPreset.pos);
   camera.lookAt(...camPreset.target);
 }
 
-// Placeholder subject: a lit sphere that bobs gently. Its position is a
-// pure function of sim time, so step() advances it deterministically.
-const subject = new THREE.Mesh(
-  new THREE.SphereGeometry(0.7, 48, 32),
-  new THREE.MeshStandardMaterial({ color: 0xd98e4a, roughness: 0.5 })
-);
-subject.castShadow = true;
-scene.add(subject);
-
-function subjectPosition(t) {
-  return {
-    x: Math.sin(t * 0.5) * 0.4,
-    y: 1.0 + Math.sin(t * 1.3) * 0.35,
-    z: Math.cos(t * 0.5) * 0.4,
-  };
-}
-
 function applySim() {
-  const p = subjectPosition(clock.t);
-  subject.position.set(p.x, p.y, p.z);
   lighting.update(clock.t);
 }
 
@@ -120,9 +106,17 @@ const demo = {
     return clock.t;
   },
 
-  // World position of the placeholder subject.
+  // World position of Poe (the subject the checks follow).
   subject() {
-    return subjectPosition(clock.t);
+    return poe.position();
+  },
+
+  // Poe himself (t004): position, build, shadows and coat markings.
+  poe: {
+    position: () => poe.position(),
+    build: () => poe.build(),
+    castsShadow: () => poe.castsShadow(),
+    markings: () => poe.markings(),
   },
 
   // The room shell: floor, walls, rug (t002).

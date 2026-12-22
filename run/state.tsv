@@ -43,3 +43,7 @@
 2026-12-22T03:41:28.345Z	t004	phase	phase=plan;secs=1591;in=37961;out=40720;exit=0;steps=26;tools=34;ctxMax=84754;compactions=0;reasoning=0.89;tps=27;longestStep=567;checks=4;checkSecs=73;ppTps=484;srvTps=28.4;drafted=44811;accepted=25217
 2026-12-22T03:41:28.370Z	t004	locked	sha256:2ee38ae003631735645fb70abd160429b7baeaa5e0149f68358a4427d43fcab6
 2026-12-22T03:41:28.371Z	t004	retired	view=t001-determinism;measure=the%20scene%20advanced%20over%203%20s%20of%20sim%20time
+2026-12-22T03:41:28.624Z	t004	attempt	n=1;base=576069b6be27f3f29876fa182d34c4b0aaee0651
+2026-12-22T04:18:59.548Z	t004	phase	phase=implement-1;secs=2251;in=47698;out=62586;exit=0;steps=33;tools=46;ctxMax=120820;compactions=0;reasoning=0.86;tps=29.3;longestStep=621;firstEdit=1257;checks=6;checkSecs=29;ppTps=462;srvTps=29.7;drafted=66927;accepted=39717
+2026-12-22T04:19:15.803Z	t004	check	kind=verify;secs=16;views=9;code=0
+2026-12-22T04:19:15.803Z	t004	attempt-ended	n=1;result=pass;secs=2251;banked=0;out=scratch/checks/t004/verify-1
