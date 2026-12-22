@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { Clock } from './sim.js';
 import { buildRoom } from './room.js';
 import { buildLighting } from './lighting.js';
+import { buildFurniture } from './furniture.js';
 
 const params = new URLSearchParams(window.location.search);
 const harness = params.has('harness');
@@ -35,9 +36,18 @@ const camera = new THREE.PerspectiveCamera(
 camera.position.set(0, 2.0, 5.5);
 camera.lookAt(0, 0.9, 0);
 
-// The room shell and the evening lighting (t002).
+// The room shell, the evening lighting (t002) and the furniture (t003).
 const room = buildRoom(scene, renderer);
 const lighting = buildLighting(scene, renderer);
+const furniture = buildFurniture(scene, renderer);
+
+// Static camera presets for checks (cam=sofa, cam=ottoman); a missing or
+// unknown value keeps the default wide shot.
+const camPreset = furniture.presets[params.get('cam')];
+if (camPreset) {
+  camera.position.set(...camPreset.pos);
+  camera.lookAt(...camPreset.target);
+}
 
 // Placeholder subject: a lit sphere that bobs gently. Its position is a
 // pure function of sim time, so step() advances it deterministically.
@@ -123,6 +133,11 @@ const demo = {
   // The evening lighting setup (t002).
   lighting() {
     return lighting.info();
+  },
+
+  // The furniture and small props (t003).
+  furniture() {
+    return furniture.info();
   },
 
   // Colour and intensity of the off-screen TV glow light (t002).

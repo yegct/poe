@@ -1,5 +1,8 @@
 # Lessons
 
+- In three.js `Object3D.add()` removes a child from its previous parent:
+  adding meshes to a Group that is never added to the scene orphans them
+  (they render nothing) while a `mesh.parent` probe still reports truthy.
 - The `minTexture` region measure reports mean neighbouring-pixel
   brightness difference in 0-255 levels, not 0-1: in this project's
   scenes a mottled wall or the woven rug measures about 3-4, while flat
