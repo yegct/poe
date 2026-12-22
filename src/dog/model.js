@@ -1,13 +1,15 @@
-// Poe's body (t004): a young pitbull standing in the room, built from
-// deformed primitives — deep-chested torso with a tucked waist, four legs,
-// a thin tapered tail and a basic head/neck volume. The coat is one rough
-// material with vertex colours painted by smooth falloff functions in the
-// dog's local space: warm fawn/red-tan deepest on the back and sides, a
-// white blaze widening into a chest bib, white paws. The face itself is
-// t005's showpiece; here the head is only a volume with a nose and eyes so
-// he reads as a dog. Every mesh casts shadows.
+// Poe's body (t004) and his showpiece face (t005): a young pitbull
+// standing in the room, built from deformed primitives — deep-chested
+// torso with a tucked waist, four legs, a thin tapered tail, and the face
+// built in dog/face.js under a head node. The coat is one rough material
+// with vertex colours painted by smooth falloff functions in the dog's
+// local space: warm fawn/red-tan deepest on the back and sides, a white
+// blaze widening into a chest bib, white paws, a grey-brown muzzle, a
+// grey-tinged lower lip and a faint pale stripe between the eyes. Every
+// mesh casts shadows.
 
 import * as THREE from 'three';
+import { buildFace } from './face.js';
 
 // --- small helpers ---------------------------------------------------------
 
@@ -28,6 +30,9 @@ const COAT_LIGHT = new THREE.Color(0xc99a66); // warm fawn, belly and inner
 const COAT_DEEP = new THREE.Color(0x9a5a2a); // red-tan, deepest on back/sides
 const HEAD_TINT = new THREE.Color(0xb99b82); // head a touch lighter and greyer
 const COAT_WHITE = new THREE.Color(0xe9e2d6); // blaze, bib and paws
+const MUZZLE_GREYBROWN = new THREE.Color(0x7c6d5e); // grey-brown muzzle
+const LIP_GREY = new THREE.Color(0x8d857b); // grey-tinged lower lip
+const CHIN_GREY = new THREE.Color(0x8f8172); // greyer chin under the jaw
 
 // --- geometry deformation ----------------------------------------------------
 
@@ -73,14 +78,6 @@ export function buildPoe(scene) {
     roughness: 0.88,
     metalness: 0,
   });
-  const noseMat = new THREE.MeshStandardMaterial({
-    color: 0x3a3d42,
-    roughness: 0.45,
-  });
-  const eyeMat = new THREE.MeshStandardMaterial({
-    color: 0x2a2018,
-    roughness: 0.3,
-  });
 
   const meshes = [];
   function part(geo, mat, tag, pos, rot) {
@@ -109,20 +106,9 @@ export function buildPoe(scene) {
     [0.785, 0, 0]
   );
 
-  // Head volume: broad skull, muzzle block, nose and simple eyes.
-  const skullGeo = new THREE.SphereGeometry(1, 32, 24);
-  skullGeo.scale(0.145, 0.135, 0.15);
-  part(skullGeo, coatMat, 'head', [0, 0.8, 0.46]);
-  const muzzleGeo = new THREE.SphereGeometry(1, 24, 18);
-  muzzleGeo.scale(0.075, 0.062, 0.095);
-  part(muzzleGeo, coatMat, 'head', [0, 0.75, 0.58]);
-  const noseGeo = new THREE.SphereGeometry(1, 16, 12);
-  noseGeo.scale(0.034, 0.026, 0.028);
-  part(noseGeo, noseMat, 'detail', [0, 0.765, 0.665]);
-  for (const sx of [-1, 1]) {
-    const eyeGeo = new THREE.SphereGeometry(0.019, 12, 10);
-    part(eyeGeo, eyeMat, 'detail', [sx * 0.06, 0.825, 0.585]);
-  }
+  // The face (t005): skull, muzzle, nose, eyes, ears, whiskers and the
+  // jaw pivot, all under a head node so a rig can pose it later.
+  const face = buildFace(group, coatMat, POE_POS);
 
   // Tail: thin, tapering to a point, hanging down and back with a curve.
   const tailGeo = new THREE.CylinderGeometry(0.006, 0.032, 0.5, 10, 8);
@@ -161,18 +147,24 @@ export function buildPoe(scene) {
   }
 
   // --- vertex-colour markings -------------------------------------------------
-  // Painted in the dog's local space from each vertex's world-in-group
-  // position, so the regions stay smooth across part boundaries.
-  const counts = { blaze: 0, bib: 0, paws: 0 };
+  // Painted in the dog's local space from each vertex's position relative
+  // to the dog group (world matrices, so meshes nested under the head node
+  // and jaw pivot paint in the same space), keeping the regions smooth
+  // across part boundaries. The ears paint themselves (face.js).
+  const counts = { blaze: 0, bib: 0, paws: 0, stripe: 0 };
+  group.updateMatrixWorld(true);
+  const invGroup = new THREE.Matrix4().copy(group.matrixWorld).invert();
+  const local = new THREE.Matrix4();
   const p = new THREE.Vector3();
-  for (const m of meshes) {
-    if (!m.material.vertexColors) continue;
-    m.updateMatrix();
+  group.traverse((m) => {
+    if (!m.isMesh || !m.material.vertexColors) return;
+    if (m.userData.tag === 'ear') return;
+    local.multiplyMatrices(invGroup, m.matrixWorld);
     const pos = m.geometry.attributes.position;
     const col = new Float32Array(pos.count * 3);
     const c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
-      p.fromBufferAttribute(pos, i).applyMatrix4(m.matrix);
+      p.fromBufferAttribute(pos, i).applyMatrix4(local);
       const tag = m.userData.tag;
 
       // Base coat: deepest orange-tan on the back and sides, fawn below.
@@ -181,10 +173,31 @@ export function buildPoe(scene) {
       let depth = Math.min(1, topness * 0.75 + side * 0.45);
       if (tag === 'legFront' || tag === 'legHind') depth *= 0.55;
       c.copy(COAT_LIGHT).lerp(COAT_DEEP, depth);
-      if (tag === 'head') c.lerp(HEAD_TINT, 0.4);
+
+      // Face parts carry their own colours over the base.
+      if (tag === 'head') {
+        c.lerp(HEAD_TINT, 0.4);
+        // Faint pale stripe between the eyes, down the forehead to the
+        // stop: a narrow band on the front of the skull.
+        const central = 1 - smooth01((Math.abs(p.x) - 0.004) / 0.018);
+        const front = smooth01((p.z - 0.5) / 0.06);
+        const band =
+          smooth01((p.y - 0.79) / 0.03) * (1 - smooth01((p.y - 0.92) / 0.04));
+        const stripeW = central * front * band;
+        if (stripeW > 0.55) counts.stripe++;
+        c.lerp(COAT_WHITE, 0.38 * stripeW);
+      } else if (tag === 'muzzle') {
+        c.lerp(MUZZLE_GREYBROWN, 0.8);
+      } else if (tag === 'lowerLip') {
+        c.lerp(LIP_GREY, 0.82);
+      } else if (tag === 'jaw') {
+        c.lerp(CHIN_GREY, 0.55);
+      } else if (tag === 'wrinkle') {
+        c.lerp(HEAD_TINT, 0.5);
+      }
 
       // White blaze down the front of the chest, widening into a bib low
-      // down; never on the head (the muzzle keeps its own colour later).
+      // down; never on the head (the muzzle keeps its own colour).
       let white = 0;
       if (tag === 'torso') {
         const front = smooth01((p.z - 0.1) / 0.28);
@@ -208,7 +221,7 @@ export function buildPoe(scene) {
       col[i * 3 + 2] = c.b;
     }
     m.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  }
+  });
 
   // --- info -------------------------------------------------------------------
 
@@ -228,9 +241,11 @@ export function buildPoe(scene) {
   return {
     group,
 
-    // Static camera preset: close, slightly raised three-quarter front of
-    // the whole body, with floor (and his shadow) around him.
+    // Static camera presets: body (slightly raised three-quarter front of
+    // the whole body, floor and shadow around him) and face (close,
+    // slightly three-quarter front centred on the face).
     presets: {
+      ...face.presets,
       body: {
         pos: [POE_POS.x + 1.42, 1.25, POE_POS.z + 0.92],
         target: [POE_POS.x - 0.03, 0.3, POE_POS.z - 0.03],
@@ -255,6 +270,25 @@ export function buildPoe(scene) {
         bib: counts.bib > 25,
         paws: counts.paws > 25,
       };
+    },
+
+    // The face (t005): which features are modelled, and the jaw state.
+    face() {
+      const f = face.face();
+      f.stripe = counts.stripe > 8;
+      return f;
+    },
+
+    jaw() {
+      return face.jaw();
+    },
+
+    setJawOpen(x) {
+      face.setJawOpen(x);
+    },
+
+    update(dt) {
+      face.updateJaw(dt);
     },
   };
 }

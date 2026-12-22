@@ -55,12 +55,17 @@ if (camPreset) {
 }
 
 function applySim() {
-  lighting.update(clock.t);
+  const t = clock.t;
+  const dt = Math.max(0, t - lastT);
+  lastT = t;
+  lighting.update(t);
+  poe.update(dt);
 }
 
 // --- simulation clock ---------------------------------------------------
 
 const clock = new Clock();
+let lastT = 0;
 applySim();
 
 // --- resize -------------------------------------------------------------
@@ -111,12 +116,15 @@ const demo = {
     return poe.position();
   },
 
-  // Poe himself (t004): position, build, shadows and coat markings.
+  // Poe himself (t004 body, t005 face): position, build, shadows, coat
+  // markings, modelled face features and the jaw state.
   poe: {
     position: () => poe.position(),
     build: () => poe.build(),
     castsShadow: () => poe.castsShadow(),
     markings: () => poe.markings(),
+    face: () => poe.face(),
+    jaw: () => poe.jaw(),
   },
 
   // The room shell: floor, walls, rug (t002).
@@ -147,7 +155,14 @@ const demo = {
     // Rewind to the initial state: time 0, RNG re-seeded, scene re-posed.
     restart() {
       clock.reset();
+      lastT = 0;
       applySim();
+    },
+
+    // Set the jaw's target opening, 0 closed .. 1 wide open; step() moves
+    // the jaw towards it (t005).
+    setJawOpen(x) {
+      poe.setJawOpen(x);
     },
   },
 };
