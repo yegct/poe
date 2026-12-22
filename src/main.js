@@ -6,6 +6,8 @@
 
 import * as THREE from 'three';
 import { Clock } from './sim.js';
+import { buildRoom } from './room.js';
+import { buildLighting } from './lighting.js';
 
 const params = new URLSearchParams(window.location.search);
 const harness = params.has('harness');
@@ -33,21 +35,9 @@ const camera = new THREE.PerspectiveCamera(
 camera.position.set(0, 2.0, 5.5);
 camera.lookAt(0, 0.9, 0);
 
-// Evening-ish placeholder lighting: cool sky fill, warm key.
-const fill = new THREE.HemisphereLight(0xbcc8e0, 0x40382e, 1.0);
-scene.add(fill);
-
-const key = new THREE.DirectionalLight(0xffe2bd, 2.0);
-key.position.set(3, 5, 2.5);
-scene.add(key);
-
-// Soft floor: a big disc under everything.
-const floor = new THREE.Mesh(
-  new THREE.CircleGeometry(14, 64),
-  new THREE.MeshStandardMaterial({ color: 0x6f665a, roughness: 0.95 })
-);
-floor.rotation.x = -Math.PI / 2;
-scene.add(floor);
+// The room shell and the evening lighting (t002).
+const room = buildRoom(scene, renderer);
+const lighting = buildLighting(scene, renderer);
 
 // Placeholder subject: a lit sphere that bobs gently. Its position is a
 // pure function of sim time, so step() advances it deterministically.
@@ -55,6 +45,7 @@ const subject = new THREE.Mesh(
   new THREE.SphereGeometry(0.7, 48, 32),
   new THREE.MeshStandardMaterial({ color: 0xd98e4a, roughness: 0.5 })
 );
+subject.castShadow = true;
 scene.add(subject);
 
 function subjectPosition(t) {
@@ -68,6 +59,7 @@ function subjectPosition(t) {
 function applySim() {
   const p = subjectPosition(clock.t);
   subject.position.set(p.x, p.y, p.z);
+  lighting.update(clock.t);
 }
 
 // --- simulation clock ---------------------------------------------------
@@ -121,6 +113,21 @@ const demo = {
   // World position of the placeholder subject.
   subject() {
     return subjectPosition(clock.t);
+  },
+
+  // The room shell: floor, walls, rug (t002).
+  room() {
+    return room.info();
+  },
+
+  // The evening lighting setup (t002).
+  lighting() {
+    return lighting.info();
+  },
+
+  // Colour and intensity of the off-screen TV glow light (t002).
+  tvLight() {
+    return lighting.tvLight();
   },
 
   camera() {
