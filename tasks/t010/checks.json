@@ -1,0 +1,397 @@
+{
+  "views": [
+    {
+      "name": "choose-variety",
+      "query": "ui=0",
+      "actions": [
+        {
+          "js": "window.__maxJump = 0; (function(){ let last = window.__demo.poe.position(); for (let i = 0; i < 1800; i++) { window.__demo.step(0.5); const p = window.__demo.poe.position(); const d = Math.hypot(p.x - last.x, p.y - last.y, p.z - last.z); if (d > window.__maxJump) window.__maxJump = d; last = p; } })()"
+        }
+      ],
+      "probes": [
+        {
+          "label": "demo is ready",
+          "js": "window.__demo.ready",
+          "truthy": true
+        },
+        {
+          "label": "the machine chose many activities over the long run",
+          "js": "(window.__demo.poe.choices ? window.__demo.poe.choices() : []).length",
+          "min": 8
+        },
+        {
+          "label": "the choices show variety: at least four different activities",
+          "js": "new Set((window.__demo.poe.choices ? window.__demo.poe.choices() : [])).size",
+          "min": 4
+        },
+        {
+          "label": "no activity is ever chosen twice in a row",
+          "js": "(() => { const c = (window.__demo.poe.choices ? window.__demo.poe.choices() : []); return c.every((b, i) => i === 0 || b !== c[i - 1]); })()",
+          "truthy": true
+        },
+        {
+          "label": "every choice is a dog activity",
+          "js": "(window.__demo.poe.choices ? window.__demo.poe.choices() : []).every(b => ['nap', 'run', 'scratch', 'stretch', 'yawn', 'tilt', 'sniff'].includes(b))",
+          "truthy": true
+        },
+        {
+          "label": "he moves between activities smoothly, never teleporting",
+          "js": "window.__maxJump",
+          "max": 2
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "scratch-sit",
+      "query": "behav=scratch&cam=body&ui=0",
+      "actions": [
+        {
+          "step": 1.5
+        },
+        {
+          "js": "window.__sc = {active: false, leg: null, cycleMin: 1, cycleMax: 0, shakeMin: 1, shakeMax: 0}; for (let i = 0; i < 13; i++) { const s = window.__demo.poe.scratch && window.__demo.poe.scratch(); if (s) { window.__sc.active = window.__sc.active || !!s.active; if (s.leg) window.__sc.leg = s.leg; window.__sc.cycleMin = Math.min(window.__sc.cycleMin, s.cycle); window.__sc.cycleMax = Math.max(window.__sc.cycleMax, s.cycle); window.__sc.shakeMin = Math.min(window.__sc.shakeMin, s.shake); window.__sc.shakeMax = Math.max(window.__sc.shakeMax, s.shake); } window.__demo.step(0.5); }"
+        }
+      ],
+      "probes": [
+        {
+          "label": "demo is ready",
+          "js": "window.__demo.ready",
+          "truthy": true
+        },
+        {
+          "label": "the scratch behaviour is active",
+          "js": "window.__demo.poe.behavior()",
+          "equals": "scratch"
+        },
+        {
+          "label": "he sits while scratching",
+          "js": "window.__demo.poe.pose().name",
+          "equals": "sit"
+        },
+        {
+          "label": "the scratch state reports a back leg",
+          "js": "['L', 'R'].includes(window.__sc.leg)",
+          "truthy": true
+        },
+        {
+          "label": "the back leg cycles through the scratch",
+          "js": "window.__sc.cycleMax - window.__sc.cycleMin",
+          "min": 0.5
+        },
+        {
+          "label": "his head shakes happily while he scratches",
+          "js": "window.__sc.shakeMax - window.__sc.shakeMin",
+          "min": 0.2
+        }
+      ],
+      "regions": [
+        {
+          "label": "the sitting dog is drawn, not blank",
+          "x0": 0.3,
+          "y0": 0.05,
+          "x1": 0.7,
+          "y1": 0.75,
+          "meanMin": [
+            10,
+            10,
+            10
+          ],
+          "meanMax": [
+            250,
+            250,
+            250
+          ]
+        },
+        {
+          "label": "his coat stands out from the rug beside him",
+          "x0": 0.4,
+          "y0": 0.35,
+          "x1": 0.6,
+          "y1": 0.55,
+          "differsFrom": {
+            "x0": 0.05,
+            "y0": 0.62,
+            "x1": 0.17,
+            "y1": 0.85,
+            "by": 15
+          }
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "extra-stretch",
+      "query": "behav=stretch&cam=side&ui=0",
+      "actions": [
+        {
+          "step": 1
+        },
+        {
+          "js": "window.__ex = {name: null, amountMin: 1, amountMax: 0}; for (let i = 0; i < 13; i++) { const e = window.__demo.poe.extra && window.__demo.poe.extra(); if (e) { window.__ex.name = e.name; window.__ex.amountMin = Math.min(window.__ex.amountMin, e.amount); window.__ex.amountMax = Math.max(window.__ex.amountMax, e.amount); } window.__demo.step(0.5); }"
+        }
+      ],
+      "probes": [
+        {
+          "label": "demo is ready",
+          "js": "window.__demo.ready",
+          "truthy": true
+        },
+        {
+          "label": "the stretch behaviour is active",
+          "js": "window.__demo.poe.behavior()",
+          "equals": "stretch"
+        },
+        {
+          "label": "the extra hook reports the stretch",
+          "js": "window.__ex.name",
+          "equals": "stretch"
+        },
+        {
+          "label": "the stretch cycles through its motion",
+          "js": "window.__ex.amountMax - window.__ex.amountMin",
+          "min": 0.4
+        }
+      ],
+      "regions": [
+        {
+          "label": "the dog is drawn, not blank",
+          "x0": 0.22,
+          "y0": 0.1,
+          "x1": 0.72,
+          "y1": 0.72,
+          "meanMin": [
+            10,
+            10,
+            10
+          ],
+          "meanMax": [
+            250,
+            250,
+            250
+          ]
+        },
+        {
+          "label": "his coat stands out from the rug below him",
+          "x0": 0.42,
+          "y0": 0.3,
+          "x1": 0.62,
+          "y1": 0.5,
+          "differsFrom": {
+            "x0": 0.35,
+            "y0": 0.72,
+            "x1": 0.62,
+            "y1": 0.95,
+            "by": 15
+          }
+        }
+      ]
+    },
+    {
+      "name": "extra-yawn",
+      "query": "behav=yawn&cam=body&ui=0",
+      "actions": [
+        {
+          "step": 1
+        },
+        {
+          "js": "window.__ex = {name: null, amountMin: 1, amountMax: 0}; window.__jawMax = 0; for (let i = 0; i < 17; i++) { const e = window.__demo.poe.extra && window.__demo.poe.extra(); if (e) { window.__ex.name = e.name; window.__ex.amountMin = Math.min(window.__ex.amountMin, e.amount); window.__ex.amountMax = Math.max(window.__ex.amountMax, e.amount); } const j = window.__demo.poe.jaw && window.__demo.poe.jaw(); if (j) window.__jawMax = Math.max(window.__jawMax, j.open || 0); window.__demo.step(0.5); }"
+        }
+      ],
+      "probes": [
+        {
+          "label": "demo is ready",
+          "js": "window.__demo.ready",
+          "truthy": true
+        },
+        {
+          "label": "the yawn behaviour is active",
+          "js": "window.__demo.poe.behavior()",
+          "equals": "yawn"
+        },
+        {
+          "label": "the extra hook reports the yawn",
+          "js": "window.__ex.name",
+          "equals": "yawn"
+        },
+        {
+          "label": "the yawn cycles through its motion",
+          "js": "window.__ex.amountMax - window.__ex.amountMin",
+          "min": 0.4
+        },
+        {
+          "label": "the yawn opens his jaw wide",
+          "js": "window.__jawMax",
+          "min": 0.5
+        }
+      ],
+      "regions": [
+        {
+          "label": "the dog is drawn, not blank",
+          "x0": 0.18,
+          "y0": 0.1,
+          "x1": 0.68,
+          "y1": 0.78,
+          "meanMin": [
+            10,
+            10,
+            10
+          ],
+          "meanMax": [
+            250,
+            250,
+            250
+          ]
+        },
+        {
+          "label": "his coat stands out from the rug beside him",
+          "x0": 0.38,
+          "y0": 0.3,
+          "x1": 0.62,
+          "y1": 0.55,
+          "differsFrom": {
+            "x0": 0.05,
+            "y0": 0.62,
+            "x1": 0.17,
+            "y1": 0.85,
+            "by": 15
+          }
+        }
+      ]
+    },
+    {
+      "name": "extra-tilt",
+      "query": "behav=tilt&cam=body&ui=0",
+      "actions": [
+        {
+          "step": 1
+        },
+        {
+          "js": "window.__ex = {name: null, amountMin: 1, amountMax: 0}; for (let i = 0; i < 13; i++) { const e = window.__demo.poe.extra && window.__demo.poe.extra(); if (e) { window.__ex.name = e.name; window.__ex.amountMin = Math.min(window.__ex.amountMin, e.amount); window.__ex.amountMax = Math.max(window.__ex.amountMax, e.amount); } window.__demo.step(0.5); }"
+        }
+      ],
+      "probes": [
+        {
+          "label": "demo is ready",
+          "js": "window.__demo.ready",
+          "truthy": true
+        },
+        {
+          "label": "the head-tilt behaviour is active",
+          "js": "window.__demo.poe.behavior()",
+          "equals": "tilt"
+        },
+        {
+          "label": "the extra hook reports the tilt",
+          "js": "window.__ex.name",
+          "equals": "tilt"
+        },
+        {
+          "label": "the tilt cycles through its motion",
+          "js": "window.__ex.amountMax - window.__ex.amountMin",
+          "min": 0.4
+        }
+      ],
+      "regions": [
+        {
+          "label": "the dog is drawn, not blank",
+          "x0": 0.18,
+          "y0": 0.1,
+          "x1": 0.68,
+          "y1": 0.78,
+          "meanMin": [
+            10,
+            10,
+            10
+          ],
+          "meanMax": [
+            250,
+            250,
+            250
+          ]
+        },
+        {
+          "label": "his coat stands out from the rug beside him",
+          "x0": 0.38,
+          "y0": 0.3,
+          "x1": 0.62,
+          "y1": 0.55,
+          "differsFrom": {
+            "x0": 0.05,
+            "y0": 0.62,
+            "x1": 0.17,
+            "y1": 0.85,
+            "by": 15
+          }
+        }
+      ]
+    },
+    {
+      "name": "extra-sniff",
+      "query": "behav=sniff&cam=side&ui=0",
+      "actions": [
+        {
+          "step": 1
+        },
+        {
+          "js": "window.__ex = {name: null, amountMin: 1, amountMax: 0}; for (let i = 0; i < 13; i++) { const e = window.__demo.poe.extra && window.__demo.poe.extra(); if (e) { window.__ex.name = e.name; window.__ex.amountMin = Math.min(window.__ex.amountMin, e.amount); window.__ex.amountMax = Math.max(window.__ex.amountMax, e.amount); } window.__demo.step(0.5); }"
+        }
+      ],
+      "probes": [
+        {
+          "label": "demo is ready",
+          "js": "window.__demo.ready",
+          "truthy": true
+        },
+        {
+          "label": "the sniff behaviour is active",
+          "js": "window.__demo.poe.behavior()",
+          "equals": "sniff"
+        },
+        {
+          "label": "the extra hook reports the sniff",
+          "js": "window.__ex.name",
+          "equals": "sniff"
+        },
+        {
+          "label": "the sniff cycles through its motion",
+          "js": "window.__ex.amountMax - window.__ex.amountMin",
+          "min": 0.4
+        }
+      ],
+      "regions": [
+        {
+          "label": "the dog is drawn, not blank",
+          "x0": 0.22,
+          "y0": 0.1,
+          "x1": 0.72,
+          "y1": 0.72,
+          "meanMin": [
+            10,
+            10,
+            10
+          ],
+          "meanMax": [
+            250,
+            250,
+            250
+          ]
+        },
+        {
+          "label": "his coat stands out from the rug below him",
+          "x0": 0.42,
+          "y0": 0.3,
+          "x1": 0.62,
+          "y1": 0.5,
+          "differsFrom": {
+            "x0": 0.35,
+            "y0": 0.72,
+            "x1": 0.62,
+            "y1": 0.95,
+            "by": 15
+          }
+        }
+      ]
+    }
+  ]
+}

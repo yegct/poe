@@ -40,6 +40,10 @@
 - When a jaw pivot opens, the jaw's own lit top surface faces the camera and
   occludes any dark mouth interior fixed to the head; parenting the dark
   mouth floor to the jaw pivot is what makes an open mouth read dark.
+- Polling a state getter at fixed intervals cannot prove "never the same
+  state twice in a row": one 40 s stint and two consecutive identical picks
+  sample identically, so a no-immediate-repeats rule needs the machine to
+  expose its own pick log.
 - `harness check --draft` prints each region's measured mean rgb, brightness,
   texture and the measured comparison difference (e.g. "differs by 2 from
   rgb(...)"), so a comparison's baseline is visible from the current build
