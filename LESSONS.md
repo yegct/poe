@@ -69,3 +69,6 @@
   trusted `pointerdown` handler reports `state === "running"` immediately;
   `ctx.resume()` completes asynchronously, so never gate on the state right
   after calling resume().
+- Check probe values are truncated to ~150 characters in the printed output
+  and in result.json, so a JSON-string probe hides its tail; numeric probes
+  print in full — use those for diagnostics.

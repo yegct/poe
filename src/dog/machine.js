@@ -12,6 +12,7 @@ import { createRunBehaviour } from './behaviours.js';
 import { createNapBehaviour } from './nap.js';
 import { createScratchBehaviour } from './scratch.js';
 import { createExtrasBehaviour } from './extras.js';
+import { createReaction } from './react.js';
 
 // --- the behaviour machine (t009 routing, t010 chooser) ----------------------
 // Routes setBehavior between the activities so they never drive the dog root
@@ -63,11 +64,27 @@ export function createBehaviourMachine({
   setJawOpen,
   phil,
   emit,
+  getCamPos,
 }) {
   const run = createRunBehaviour({ group, joints, ears, center, home, setPose, emit });
   const nap = createNapBehaviour({ group, joints, setPose, ...napSpots, emit });
   const scratch = createScratchBehaviour({ group, joints, setPose, emit });
   const extras = createExtrasBehaviour({ joints, ears, setPose, setJawOpen, emit });
+
+  // Tapping Poe (t014): the woof and the reaction to his current activity,
+  // composed over the behaviours; once it plays the machine picks on again.
+  const reaction = createReaction({
+    group,
+    joints,
+    ears,
+    run,
+    nap,
+    scratch,
+    extras,
+    emit,
+    getCamPos,
+    onDone: (t) => pickAfterReaction(t),
+  });
 
   let rng = mulberry32(CHOOSER.seed);
   let current = 'idle'; // the activity the machine reports
@@ -146,7 +163,9 @@ export function createBehaviourMachine({
     if (nap.active()) {
       if (name === 'nap') return;
       pending = name;
-      nap.leave();
+      // A wake already under way (a tap reaction, say) is not restarted:
+      // the pending activity begins when it finishes.
+      if (nap.info().state !== 'wake') nap.leave();
     } else {
       pending = null;
       startNow(name);
@@ -168,6 +187,12 @@ export function createBehaviourMachine({
       beginPhilosophy(t);
       return;
     }
+    pickActivity(t);
+  }
+
+  // Pick the next activity at random (never the one just before) and adopt
+  // it; shared by the chooser and the post-tap pick.
+  function pickActivity(t) {
     const pool = ACTIVITIES.filter((a) => a !== current);
     const name = pool[Math.floor(rng() * pool.length)];
     choices.push(name);
@@ -177,6 +202,13 @@ export function createBehaviourMachine({
     duration = base + rng() * jitter;
   }
 
+  // After a tap reaction he picks another activity at random — except
+  // mid-quote, where a tap must not cut the session short.
+  function pickAfterReaction(t) {
+    if (current === 'philosophy') return;
+    pickActivity(t);
+  }
+
   function update(t, dt) {
     tNow = t;
     run.update(t, dt);
@@ -184,6 +216,7 @@ export function createBehaviourMachine({
     nap.update(t, dt);
     scratch.update(t, dt);
     extras.update(t, dt);
+    reaction.update(t, dt);
     if (waking && nap.info().state !== 'wake' && pending) {
       const name = pending;
       pending = null;
@@ -220,6 +253,7 @@ export function createBehaviourMachine({
     nap.reset();
     scratch.reset();
     extras.reset();
+    reaction.reset();
     if (phil) phil.reset();
     if (initial === 'philosophy') {
       run.reset('idle');
@@ -245,5 +279,9 @@ export function createBehaviourMachine({
     scratchInfo: () => scratch.info(),
     extraInfo: () => extras.info(),
     choices: () => choices.slice(),
+    // The tap reaction (t014): fire it at sim time t, and read the most
+    // recent one back.
+    react: (t) => reaction.react(t),
+    reaction: () => reaction.info(),
   };
 }

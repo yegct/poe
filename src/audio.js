@@ -27,7 +27,7 @@ export function createAudio() {
   // Log a one-shot sound event at sim time `t` and, once audio has started
   // and is unmuted, play it. Logging happens whether or not a context exists
   // and whether or not muted, so the checks see the sounds' rhythm from sim
-  // time; names: snore, paw, scratch, huff, yawn, snort, mumble.
+  // time; names: snore, paw, scratch, huff, yawn, snort, mumble, woof.
   function emit(name, t) {
     events.push({ name, t });
     if (events.length > EVENT_CAP) events.shift();
@@ -149,6 +149,7 @@ export function createAudio() {
     else if (name === 'yawn') yawnS(t0);
     else if (name === 'snort') snort(t0);
     else if (name === 'mumble') mumble(t0);
+    else if (name === 'woof') woof(t0);
   }
 
   // A snore: breathy filtered noise swelling and catching over ~2.4 s (the
@@ -255,6 +256,32 @@ export function createAudio() {
       const g = envGain(t0 + dt, 0.008, 0.09, peak);
       src.connect(bp).connect(g).connect(master);
     }
+  }
+
+  // A soft woof: the tap-on-the-body bark — a low, short, warm call, a
+  // touch crisper than the mumble.
+  function woof(t0) {
+    const dur = 0.16;
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(148 + Math.random() * 18, t0);
+    osc.frequency.exponentialRampToValueAtTime(72, t0 + 0.11);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 420;
+    const g = envGain(t0, 0.01, 0.13, 0.12);
+    osc.connect(lp).connect(g).connect(master);
+    osc.start(t0);
+    osc.stop(t0 + dur);
+    // The breath of the bark: a soft noise chiff over it.
+    const src = noiseSrc(t0);
+    src.stop(t0 + dur);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 700;
+    bp.Q.value = 0.8;
+    const ng = envGain(t0, 0.008, 0.1, 0.035);
+    src.connect(bp).connect(ng).connect(master);
   }
 
   // A mumble woof: a quiet, low, soft bark — the sound of him "speaking" a

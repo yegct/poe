@@ -15,6 +15,7 @@ import { parseQuotes, createQuoteBag } from './quotes.js';
 import { createTicker } from './ticker.js';
 import { createPhilosopher } from './philosopher.js';
 import { createAudio } from './audio.js';
+import { createUI } from './ui.js';
 import QUOTES_TEXT from './quotes.txt';
 
 const params = new URLSearchParams(window.location.search);
@@ -27,6 +28,11 @@ const harness = params.has('harness');
 const audio = createAudio();
 window.addEventListener('pointerdown', () => audio.unlock());
 window.addEventListener('touchend', () => audio.unlock());
+
+// The start screen (t014): "Tap to meet Poe" over the dimmed room; under a
+// plain harness run it is skipped (the demo runs straight away) unless
+// start=1 forces it.
+const ui = createUI({ harness, params, audio });
 
 // --- renderer -----------------------------------------------------------
 
@@ -88,6 +94,7 @@ poe = buildPoe(scene, {
   initialBehavior: params.get('behav') || 'idle',
   philosopher,
   emit: (name, t) => audio.emit(name, t),
+  getCamPos: () => camera.position,
 });
 
 // Static camera presets for checks (cam=sofa, cam=ottoman, cam=body, ...):
@@ -127,6 +134,19 @@ function applySim() {
 const clock = new Clock();
 let lastT = 0;
 applySim();
+
+// Tapping Poe (t014): a pointerdown on the canvas raycasts into the dog; a
+// hit fires the tap reaction (a soft woof plus a reaction to what he was
+// doing). The listener sits on the canvas, not the window, so clicks on
+// DOM controls never raycast through them into the scene.
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (!ui.started()) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+  const ny = -((e.clientY - r.top) / r.height) * 2 + 1;
+  if (poe.hitTest(camera, nx, ny)) poe.react(clock.t);
+});
 
 // --- resize -------------------------------------------------------------
 
@@ -200,6 +220,9 @@ const demo = {
     scratch: () => poe.scratch(),
     extra: () => poe.extra(),
     choices: () => poe.choices(),
+    // The tap reaction (t014): {name, t} of the most recent tap on the
+    // body, or null before the first tap.
+    reaction: () => poe.reaction(),
   },
 
   // The room shell: floor, walls, rug (t002).
@@ -245,6 +268,12 @@ const demo = {
   // whether the room tone runs, and the recent sound events {name, t}.
   audio() {
     return audio.state();
+  },
+
+  // The UI state (t014): whether the demo has started (the start screen
+  // tapped or skipped), the button panel's visibility and the mute state.
+  ui() {
+    return ui.state();
   },
 
   debug: {

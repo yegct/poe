@@ -190,3 +190,7 @@
 2026-12-22T22:17:57.581Z	t014	started	est=2;base=6a41360d44ddb18e56f37226baccff3c040f32d1;title=Start screen and tapping Poe
 2026-12-22T22:47:23.110Z	t014	phase	phase=plan;secs=1766;in=42125;out=43948;exit=0;steps=35;tools=51;ctxMax=99859;compactions=0;reasoning=0.84;tps=26.5;longestStep=313;checks=4;checkSecs=54;ppTps=442;srvTps=28.5;drafted=47670;accepted=27000
 2026-12-22T22:47:23.130Z	t014	locked	sha256:36b7a5595c2f7a352bc2f82e1b878dea769d6ba5006c43fc075baa21672a1ffd
+2026-12-22T22:47:23.337Z	t014	attempt	n=1;base=afe46bae2064d9d43cd62fb5ab9e5b2418b8f993
+2026-12-22T23:37:13.113Z	t014	phase	phase=implement-1;secs=2990;in=108168;out=73665;exit=0;steps=69;tools=96;ctxMax=175809;compactions=0;reasoning=0.82;tps=27.1;longestStep=723;firstEdit=1542;checks=7;checkSecs=82;ppTps=456;srvTps=28.2;drafted=80214;accepted=46290
+2026-12-22T23:37:54.769Z	t014	check	kind=verify;secs=42;views=35;code=0
+2026-12-22T23:37:54.769Z	t014	attempt-ended	n=1;result=pass;secs=2990;banked=0;out=scratch/checks/t014/verify-1

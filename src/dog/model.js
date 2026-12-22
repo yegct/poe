@@ -72,12 +72,34 @@ export function buildPoe(scene, opts = {}) {
     phil: opts.philosopher || null,
     // Generated sound (t013): the behaviours log their sound events here.
     emit: opts.emit || null,
+    // The camera position (t014): what a tap reaction turns towards.
+    getCamPos: opts.getCamPos || null,
   });
   behaviours.reset(opts.initialBehavior);
 
   // --- vertex-colour markings and coat samples ----------------------------------
   const paint = paintMarkings(group);
   const counts = paint.counts;
+
+  // --- tap picking (t014) --------------------------------------------------------
+  // Every mesh of the dog, for the pointer raycast: a tap anywhere on the
+  // body, head, legs or tail counts as tapping Poe.
+  const pickMeshes = [];
+  group.traverse((o) => {
+    if (o.isMesh) pickMeshes.push(o);
+  });
+  const _ray = new THREE.Raycaster();
+  const _ndc = new THREE.Vector2();
+
+  function hitTest(camera, ndcX, ndcY) {
+    if (!pickMeshes.length) return false;
+    // The subtree's world matrices must be current (parents included)
+    // before raycasting against the posed dog.
+    group.updateWorldMatrix(true, true);
+    _ndc.set(ndcX, ndcY);
+    _ray.setFromCamera(_ndc, camera);
+    return _ray.intersectObjects(pickMeshes, false).length > 0;
+  }
 
   // --- build measures ----------------------------------------------------------
   // Real measurements of the built geometry, so the build() booleans report
@@ -216,6 +238,12 @@ export function buildPoe(scene, opts = {}) {
     extra: () => behaviours.extraInfo(),
     choices: () => behaviours.choices(),
     setBehavior: (name) => behaviours.setBehavior(name),
+
+    // The tap reaction (t014): fire it at sim time t (from a pointer tap on
+    // the body), and read the most recent one back for the checks.
+    react: (t) => behaviours.react(t),
+    reaction: () => behaviours.reaction(),
+    hitTest,
 
     reset() {
       rig.reset();
