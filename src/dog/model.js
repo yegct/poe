@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { buildFace } from './face.js';
 import { buildGlasses } from './glasses.js';
 import { buildRig } from './rig.js';
+import { createRunBehaviour } from './behaviours.js';
 
 // --- small helpers ---------------------------------------------------------
 
@@ -57,7 +58,7 @@ function deformTorso(geo) {
 
 // --- build -------------------------------------------------------------------
 
-export function buildPoe(scene) {
+export function buildPoe(scene, opts = {}) {
   const group = new THREE.Group();
   group.position.set(POE_POS.x, POE_POS.y, POE_POS.z);
   scene.add(group);
@@ -204,6 +205,18 @@ export function buildPoe(scene) {
     ears: face.ears,
   });
 
+  // --- behaviours (t008) ----------------------------------------------------
+  // The activity layer runs on top of the rig each frame: for now the run
+  // around the ottoman (the random chooser comes with t010).
+  const behaviours = createRunBehaviour({
+    group,
+    joints: rig.joints,
+    ears: rig.ears,
+    center: opts.ottomanAt || { x: 0.15, z: 1.15 },
+    home: POE_POS,
+  });
+  behaviours.reset(opts.initialBehavior);
+
   // --- vertex-colour markings -------------------------------------------------
   // Painted in the dog's local space from each vertex's position relative
   // to the dog group (world matrices, so meshes nested under the head node
@@ -314,6 +327,17 @@ export function buildPoe(scene) {
         pos: [POE_POS.x + 2.0, 0.5, POE_POS.z + 0.1],
         target: [POE_POS.x, 0.32, POE_POS.z],
       },
+      // The run view (t008): static, raised three-quarter shot framing the
+      // ottoman and the whole ring Poe runs on, close enough that the gait,
+      // the lean and the ears read.
+      ...(opts.ottomanAt
+        ? {
+            run: {
+              pos: [opts.ottomanAt.x + 1.7, 1.35, opts.ottomanAt.z + 1.9],
+              target: [opts.ottomanAt.x, 0.3, opts.ottomanAt.z],
+            },
+          }
+        : {}),
     },
 
     position() {
@@ -363,15 +387,23 @@ export function buildPoe(scene) {
     life: () => rig.life(),
     setPose: (name) => rig.setPose(name),
     worldOf: (name) => rig.worldOf(name),
+
+    // The behaviours (t008): current activity, run state, setter.
+    behavior: () => behaviours.behavior(),
+    run: () => behaviours.runInfo(),
+    setBehavior: (name) => behaviours.setBehavior(name),
+
     reset() {
       rig.reset();
       face.resetJaw();
+      behaviours.reset(opts.initialBehavior);
     },
 
     update(t, dt) {
       face.updateJaw(dt);
       glasses.update(dt);
       rig.update(t);
+      behaviours.update(t, dt);
     },
   };
 }

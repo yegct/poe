@@ -42,8 +42,12 @@ const room = buildRoom(scene, renderer);
 const lighting = buildLighting(scene, renderer);
 const furniture = buildFurniture(scene, renderer);
 
-// Poe's body (t004), standing in the room.
-const poe = buildPoe(scene);
+// Poe's body (t004), standing in the room; the run behaviour (t008) needs
+// the ottoman's centre to lap around.
+const poe = buildPoe(scene, {
+  ottomanAt: furniture.ottomanAt(),
+  initialBehavior: params.get('behav') || 'idle',
+});
 
 // Static camera presets for checks (cam=sofa, cam=ottoman, cam=body); a
 // missing or unknown value keeps the default wide shot.
@@ -116,8 +120,9 @@ const demo = {
     return poe.position();
   },
 
-  // Poe himself (t004 body, t005 face, t007 rig): position, build, shadows,
-  // coat markings, modelled face features, jaw state, pose and life layers.
+  // Poe himself (t004 body, t005 face, t007 rig, t008 behaviours): position,
+  // build, shadows, coat markings, modelled face features, jaw state, pose,
+  // life layers and the current behaviour/run state.
   poe: {
     position: () => poe.position(),
     build: () => poe.build(),
@@ -131,6 +136,8 @@ const demo = {
     rig: () => poe.rigInfo(),
     life: () => poe.life(),
     worldOf: (name) => poe.worldOf(name),
+    behavior: () => poe.behavior(),
+    run: () => poe.run(),
   },
 
   // The room shell: floor, walls, rug (t002).
@@ -181,6 +188,12 @@ const demo = {
     // curl or sprawl. pose().name becomes the target at once.
     setPose(name) {
       poe.setPose(name);
+    },
+
+    // Start the named behaviour (t008), same names as the behav= URL
+    // parameter; anything but "run" eases back out of the run to a stand.
+    setBehavior(name) {
+      poe.setBehavior(name);
     },
   },
 };

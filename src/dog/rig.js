@@ -316,6 +316,7 @@ export function buildRig(group, parts) {
 
   return {
     joints,
+    ears,
     setPose,
     reset,
     update,

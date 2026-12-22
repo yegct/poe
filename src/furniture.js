@@ -348,7 +348,9 @@ export function buildFurniture(scene, renderer) {
     new THREE.SphereGeometry(0.085, 24, 18),
     new THREE.MeshStandardMaterial({ color: 0xb5c14e, roughness: 0.5 })
   );
-  ball.position.set(1.0, 0.125, 1.8); // on the rug
+  // On the rug, out by the far corner: clear of the ring Poe runs around the
+  // ottoman (t008), which would otherwise pass straight through it.
+  ball.position.set(1.6, 0.125, 1.85);
   ball.castShadow = true;
   group.add(ball);
 
@@ -375,6 +377,9 @@ export function buildFurniture(scene, renderer) {
       ottoman: { pos: [0.9, 0.95, 2.9], target: [OTTOMAN.x, 0.28, OTTOMAN.z] },
     },
 
+    // World centre of the ottoman (t008): what the run laps around.
+    ottomanAt: () => ({ x: OTTOMAN.x, z: OTTOMAN.z }),
+
     info() {
       let receiveShadows = true;
       group.traverse((o) => {
@@ -391,6 +396,7 @@ export function buildFurniture(scene, renderer) {
         ball: !!ball.parent,
         couchFabric: isFabric(couchFabric),
         ottomanFabric: isFabric(ottomanFabric),
+        ottomanAt: { x: OTTOMAN.x, z: OTTOMAN.z },
         receiveShadows,
       };
     },
