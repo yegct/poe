@@ -1,19 +1,5 @@
 # Worklist
 
-## t013: Generated sound
-
-Estimate: 3 h
-Depends on: t009, t012
-
-All sound generated in code with the Web Audio API: a faint cosy room tone,
-snoring while he naps, paws on the floor while he runs, scratching sounds,
-small huffs, yawns and snorts for the quiet extras, and quiet low barks,
-woofs and huffs during quotes (roughly one every few words, each opening
-his mouth, quiet enough to feel like mumbling). A master gain implements
-mute, and the audio context is created and resumed on the first pointer
-interaction. Done: a probe reports the mute state and that sound events
-fire for the right behaviours; muting silences the master gain.
-
 ## t014: Start screen and tapping Poe
 
 Estimate: 2 h
