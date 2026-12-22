@@ -1,0 +1,63 @@
+{
+  "views": [
+    {
+      "name": "nap-couch",
+      "query": "behav=nap&cam=sofa&ui=0",
+      "actions": [
+        {"step": 12},
+        {"js": "window.__b = []; for (let i = 0; i < 13; i++) { window.__b.push(window.__demo.poe.life ? window.__demo.poe.life().breathing : 0); window.__demo.step(0.5); }"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the behaviour is nap", "js": "(window.__demo.poe.behavior && window.__demo.poe.behavior()) || 'none'", "equals": "nap"},
+        {"label": "he is up on the couch seat",
+         "js": "(() => { const p = window.__demo.poe.position(); return p.z < -2.1 && p.z > -3.5 && p.y > 0.3 && p.x > -1.0 && p.x < 1.8; })()",
+         "truthy": true},
+        {"label": "he has settled into a nap pose",
+         "js": "(() => { const n = window.__demo.poe.pose ? window.__demo.poe.pose().name : 'none'; return n === 'curl' || n === 'sprawl'; })()",
+         "truthy": true},
+        {"label": "his ribs breathe through the nap",
+         "js": "(() => { const b = window.__b || []; if (!b.length) return false; return Math.max(...b) - Math.min(...b) > 0.3; })()",
+         "truthy": true},
+        {"label": "paws and ears twitch now and then",
+         "js": "(window.__demo.poe.life ? window.__demo.poe.life().twitches : 0)",
+         "min": 1}
+      ],
+      "regions": [
+        {"label": "the couch seat is drawn, not blank",
+         "x0": 0.27, "y0": 0.44, "x1": 0.73, "y1": 0.72,
+         "meanMin": [8, 8, 8], "meanMax": [250, 250, 250]},
+        {"label": "the napping dog stands out from the couch fabric behind him",
+         "x0": 0.30, "y0": 0.46, "x1": 0.70, "y1": 0.63,
+         "differsFrom": {"x0": 0.44, "y0": 0.31, "x1": 0.60, "y1": 0.45, "by": 12}}
+      ],
+      "keep": true
+    },
+    {
+      "name": "nap-wake",
+      "query": "behav=nap&ui=0",
+      "actions": [
+        {"step": 12},
+        {"js": "window.__y0 = window.__demo.poe.position().y"},
+        {"js": "window.__demo.debug.setBehavior('idle')"},
+        {"step": 8}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "before the wake he was up on the couch seat",
+         "js": "(window.__y0 > 0.3)",
+         "truthy": true},
+        {"label": "he is no longer napping",
+         "js": "(window.__demo.poe.behavior && window.__demo.poe.behavior()) !== 'nap'",
+         "truthy": true},
+        {"label": "he is back down on the floor",
+         "js": "(window.__demo.poe.position().y < 0.25)",
+         "truthy": true},
+        {"label": "he is out of the nap pose",
+         "js": "(() => { const n = window.__demo.poe.pose ? window.__demo.poe.pose().name : 'none'; return n !== 'curl' && n !== 'sprawl'; })()",
+         "truthy": true}
+      ],
+      "keep": true
+    }
+  ]
+}

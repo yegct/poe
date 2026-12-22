@@ -40,3 +40,7 @@
 - When a jaw pivot opens, the jaw's own lit top surface faces the camera and
   occludes any dark mouth interior fixed to the head; parenting the dark
   mouth floor to the jaw pivot is what makes an open mouth read dark.
+- `harness check --draft` prints each region's measured mean rgb, brightness,
+  texture and the measured comparison difference (e.g. "differs by 2 from
+  rgb(...)"), so a comparison's baseline is visible from the current build
+  before the feature exists.

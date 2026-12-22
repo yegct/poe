@@ -127,3 +127,6 @@
 2026-12-22T14:37:15.777Z	t017	accepted	attempt=1;secs=4401;est=3
 2026-12-22T14:40:55.293Z	t017	phase	phase=replan;secs=219;in=30835;out=5021;exit=0;steps=12;tools=17;ctxMax=35562;compactions=0;reasoning=0.61;tps=32;longestStep=58;checks=0;ppTps=533;srvTps=31.8;drafted=4824;accepted=3119
 2026-12-22T14:40:55.324Z	t017	replanned	added=0;dropped=0;notes=
+2026-12-22T14:40:55.598Z	t009	started	est=2;base=41a3750080f521dfb743a838e3124d29b2650a5e;title=Napping on the couch
+2026-12-22T15:07:15.487Z	t009	phase	phase=plan;secs=1580;in=56432;out=38836;exit=0;steps=30;tools=41;ctxMax=102172;compactions=0;reasoning=0.88;tps=26.6;longestStep=396;checks=3;checkSecs=54;ppTps=496;srvTps=27.6;drafted=43398;accepted=23621
+2026-12-22T15:07:15.505Z	t009	locked	sha256:efb0f04623d0f17465b71b8c3c4ae2f20a92d09615958d0caa676eeb7725d8d1
