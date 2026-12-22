@@ -1,19 +1,5 @@
 # Worklist
 
-## t010: Scratching, quiet extras, and activity choice
-
-Estimate: 2.5 h
-Depends on: t008, t009
-
-The remaining dog behaviours and the chooser: sitting and scratching
-himself with a back leg with a happy shake of the head; quiet extras — a
-big stretch, a yawn, a head tilt, and sniffing the rug or floor — which
-also serve as transitions between bigger activities. An activity state
-machine picks the next activity at random with variety, never the same one
-twice in a row, and moves between activities with natural transitions.
-Done: a probe recording behaviour names over a long simulated run shows
-variety with no immediate repeats; views show the scratch and each extra.
-
 ## t011: Directed camera
 
 Estimate: 2 h
