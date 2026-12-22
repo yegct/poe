@@ -1,19 +1,5 @@
 # Worklist
 
-## t017: Face showpiece overhaul
-
-Estimate: 3 h
-Depends on: t016
-
-Rebuild Poe's face as the design's showpiece: a well-modelled muzzle in
-grey-brown, a large dark slate-grey nose, a grey-tinged lower lip, dark-
-grey-rimmed amber-brown eyes with life, folded rose ears (one flopping
-while the other stands), whiskers, a few lower teeth showing when relaxed,
-and a mouth able to form speech-like shapes for philosopher mode. The
-glasses keep sitting properly on the new face. Done: a face close-up view
-shows a detailed, good-looking pit bull face matching the design; the
-mouth forms speech-like shapes; the glasses fit without floating.
-
 ## t009: Napping on the couch
 
 Estimate: 2 h
