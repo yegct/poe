@@ -55,14 +55,16 @@ lines:
   flap with secondary lag, tail, head idle, twitch events). Poses blend
   with easing; transitions (stand up, lie down, shake-off) are timed
   sequences.
-- `dog/behaviours.js` — the activity state machine: weighted random choice
-  that never repeats the previous activity, natural transitions between
-  activities, and one update function per behaviour: nap on the couch
-  (climb up, curl/sprawl, snore rhythm, rib rise, paw/ear twitches), laps
-  around the ottoman (circular path, speed variation, body lean into turns,
-  ear flap, paw skid on corners), sit-and-scratch (hind-leg scratch cycle
-  with a happy head shake), quiet extras (stretch, yawn, head tilt, sniff),
-  and philosopher mode's dog state (sits still, mouth animated).
+- `dog/behaviours.js` — the run around the ottoman (circular path, speed
+  variation, body lean into turns, ear flap, paw skid on corners). The
+  activity state machine and its random chooser (never the current
+  activity, natural transitions between activities) live in
+  `dog/machine.js`; the per-behaviour updates were split into `dog/nap.js`
+  (climb up, curl/sprawl, snore rhythm, rib rise, paw/ear twitches),
+  `dog/scratch.js` (hind-leg scratch cycle with a happy head shake) and
+  `dog/extras.js` (stretch, yawn, head tilt, sniff), each file kept under
+  ~400 lines. Philosopher mode's dog state (sits still, mouth animated)
+  comes with t012.
 - `camera/director.js` — directed camera, no user control: a slightly
   raised wide shot of couch/ottoman/rug with a slow drift, a glide to a
   face close-up and back, and a smooth shift that follows Poe when he goes
@@ -157,7 +159,9 @@ Read-only getters used by probes:
   (current pose and its transition progress), `poe.rig()` (joint and
   segment counts), `poe.life()` (latest breathing, tail, idle and twitch
   values) and `poe.worldOf(name)` (world position and orientation of a
-  named joint, for gait work).
+  named joint, for gait work). t010 adds `poe.scratch()` →
+  `{active, leg, cycle, shake}`, `poe.extra()` → `{name, amount}` and
+  `poe.choices()` (the chooser's picks, in order).
 - `philosophy()` → `{active, quoteIndex, wordIndex, wordCount, author,
   quote}` (wordIndex is the word being "spoken", for ticker/mouth sync).
 - `ui()` → `{started, panelVisible, muted}`.
@@ -175,6 +179,7 @@ Debug setters, for `js` actions in checks (never by probes):
 - `debug.setPose(name)` (t007) — begin an eased transition to stand, sit,
   lie, curl or sprawl.
 - `debug.setMuted(bool)`.
+- `debug.restart()` (t010) — rewind the behaviour machine and its pick RNG.
 
 ## Key technical choices
 
