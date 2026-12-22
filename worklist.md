@@ -1,21 +1,5 @@
 # Worklist
 
-## t016: Pit bull body model overhaul
-
-Estimate: 3 h
-Depends on: t007
-
-Rebuild Poe's body to match the design's description: a young, muscular,
-medium-large pit bull — broad head, deep chest, thin tail tapering to a
-point — with the design's coat and markings: warm fawn/red-tan, deepest
-orange-tan on the back and sides, a slightly lighter greyer head, a white
-blaze down the chest widening into a bib, mostly white paws (a few with a
-brown toe), and a faint pale stripe between the eyes. The existing rig,
-poses and behaviours keep working on the new body. Done: views show a
-muscular pit bull body with the design's colours and markings, coherent
-and gap-free when posed; the existing behaviour views still show a posed
-dog.
-
 ## t017: Face showpiece overhaul
 
 Estimate: 3 h
