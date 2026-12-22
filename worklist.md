@@ -1,17 +1,5 @@
 # Worklist
 
-## t006: Glasses
-
-Estimate: 1.5 h
-Depends on: t005
-
-Poe's glasses: thick, dark, rounded-rectangle frames with small silver
-studs at the hinges, parented to the head so they sit properly on the
-muzzle and ears, with an appear/disappear animation that includes a little
-settle or wobble. Done: a probe toggles the glasses and reports them on or
-off; a face close-up shows the frames properly seated on the face, and the
-studs read as metal.
-
 ## t007: Rig and poses
 
 Estimate: 2.5 h
