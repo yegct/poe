@@ -1,0 +1,59 @@
+{
+  "views": [
+    {
+      "name": "contract",
+      "actions": [
+        {"js": "window.__t001f0 = window.__demo.frame"},
+        {"step": 1},
+        {"step": 1}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "frame counter advances", "js": "window.__demo.frame > window.__t001f0", "truthy": true},
+        {"label": "sim time advanced by step() only", "js": "window.__demo.time()", "min": 1.9, "max": 2.1}
+      ],
+      "regions": [
+        {"label": "the scene is drawn, not black", "x0": 0.3, "y0": 0.3, "x1": 0.7, "y1": 0.7, "meanMin": [8, 8, 8]}
+      ],
+      "keep": true
+    },
+    {
+      "name": "determinism",
+      "actions": [
+        {"js": "window.__s = window.__demo.subject(); window.__t001zx = window.__s.x; window.__t001zy = window.__s.y; window.__t001zz = window.__s.z"},
+        {"step": 3},
+        {"js": "window.__s = window.__demo.subject(); window.__t001ax = window.__s.x; window.__t001ay = window.__s.y; window.__t001az = window.__s.z; window.__demo.debug.restart()"},
+        {"step": 3}
+      ],
+      "probes": [
+        {"label": "the scene advanced over 3 s of sim time", "js": "Math.abs(window.__t001ax-window.__t001zx)+Math.abs(window.__t001ay-window.__t001zy)+Math.abs(window.__t001az-window.__t001zz) > 0.01", "truthy": true},
+        {"label": "the same step sequence reproduces the scene state", "js": "Math.abs(window.__demo.subject().x-window.__t001ax)+Math.abs(window.__demo.subject().y-window.__t001ay)+Math.abs(window.__demo.subject().z-window.__t001az) < 0.001", "truthy": true}
+      ],
+      "keep": true
+    },
+    {
+      "name": "placeholder",
+      "actions": [
+        {"js": "window.__s = window.__demo.subject(); window.__t001px = window.__s.x; window.__t001py = window.__s.y; window.__t001pz = window.__s.z"},
+        {"step": 3}
+      ],
+      "probes": [
+        {"label": "the subject moves under step()", "js": "Math.abs(window.__demo.subject().x-window.__t001px)+Math.abs(window.__demo.subject().y-window.__t001py)+Math.abs(window.__demo.subject().z-window.__t001pz) > 0.01", "truthy": true}
+      ],
+      "regions": [
+        {"label": "the placeholder scene is drawn, not black", "x0": 0.3, "y0": 0.3, "x1": 0.7, "y1": 0.7, "meanMin": [8, 8, 8]}
+      ]
+    },
+    {
+      "name": "phone-skeleton",
+      "device": "phone-portrait",
+      "actions": [ {"step": 1} ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "canvas has touch-action none", "js": "getComputedStyle(document.querySelector('canvas')).touchAction", "equals": "none"},
+        {"label": "viewport meta present", "js": "document.querySelector('meta[name=viewport]') !== null", "truthy": true},
+        {"label": "page does not scroll", "js": "document.documentElement.scrollHeight <= window.innerHeight + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1", "truthy": true}
+      ]
+    }
+  ]
+}
