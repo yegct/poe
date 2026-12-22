@@ -61,6 +61,10 @@
   `offsetWidth`, `clientWidth` and `getBoundingClientRect()` return real
   values, so UI can stay invisible in screenshots (a `ui=0`-style flag) while
   checks still measure its geometry.
+- A failed view action (e.g. `click`/`tap` on a selector that matches no
+  element yet) does not abort the view: its probes, screenshot and regions
+  still run, so a draft can place and verify regions before the feature
+  exists.
 - (machine) In the harness's Chromium an AudioContext created inside a
   trusted `pointerdown` handler reports `state === "running"` immediately;
   `ctx.resume()` completes asynchronously, so never gate on the state right

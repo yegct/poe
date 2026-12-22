@@ -1,0 +1,130 @@
+{
+  "views": [
+    {
+      "name": "start-show",
+      "query": "start=1",
+      "actions": [ {"step": 0.5} ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the demo has not started while the start screen shows", "js": "window.__demo.ui().started", "equals": false},
+        {"label": "the start screen is displayed", "js": "(() => { const el = document.getElementById('start'); if (!el) return false; const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && parseFloat(s.opacity) > 0.05 && r.width > 0 && r.height > 0; })()", "truthy": true},
+        {"label": "the start screen says tap to meet Poe", "js": "(() => { const el = document.getElementById('start'); return el ? el.innerText.toLowerCase() : ''; })().includes('tap to meet poe')", "equals": true}
+      ],
+      "regions": [
+        {"label": "the start screen covers the view with something drawn, not a black void", "x0": 0.2, "y0": 0.35, "x1": 0.8, "y1": 0.65, "meanMin": [4, 4, 4], "meanMax": [252, 252, 252]}
+      ]
+    },
+    {
+      "name": "start-tap",
+      "query": "start=1",
+      "actions": [
+        {"step": 0.5},
+        {"click": "#start"},
+        {"step": 0.5}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "tapping the start screen starts the demo", "js": "window.__demo.ui().started", "equals": true},
+        {"label": "the start tap unlocks the audio context", "js": "window.__demo.audio().contextState", "equals": "running"},
+        {"label": "the start screen is gone after the tap", "js": "(() => { const el = document.getElementById('start'); if (!el) return true; const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) < 0.05 || r.width === 0 || r.height === 0; })()", "equals": true}
+      ],
+      "regions": [
+        {"label": "the room is drawn behind where the start screen was", "x0": 0.3, "y0": 0.55, "x1": 0.7, "y1": 0.85, "minTexture": 0.02, "meanMin": [8, 8, 8]}
+      ],
+      "keep": true
+    },
+    {
+      "name": "tap-nap",
+      "query": "behav=nap&cam=sofa&ui=0",
+      "actions": [
+        {"step": 12},
+        {"click": [0.47, 0.42]},
+        {"step": 3}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "tapping a sleeping Poe wakes him", "js": "window.__demo.poe.reaction() ? window.__demo.poe.reaction().name : 'none'", "equals": "wake"},
+        {"label": "the tap gets a soft woof", "js": "window.__demo.audio().events.filter(e => e.name === 'woof').length", "min": 1},
+        {"label": "waking includes a startled snort", "js": "window.__demo.audio().events.filter(e => e.name === 'snort').length", "min": 1}
+      ],
+      "regions": [
+        {"label": "the couch is still drawn under him", "x0": 0.25, "y0": 0.55, "x1": 0.75, "y1": 0.7, "meanMin": [8, 8, 8], "meanMax": [210, 210, 210]}
+      ]
+    },
+    {
+      "name": "tap-run",
+      "query": "behav=run&cam=run&ui=0",
+      "actions": [
+        {"step": 7},
+        {"click": [0.72, 0.45]},
+        {"step": 1.5}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "tapping a running Poe reacts with a skid", "js": "window.__demo.poe.reaction() ? window.__demo.poe.reaction().name : 'none'", "equals": "skid"},
+        {"label": "the tap gets a soft woof", "js": "window.__demo.audio().events.filter(e => e.name === 'woof').length", "min": 1},
+        {"label": "he skids to a stop", "js": "window.__demo.poe.run().speed", "max": 0.15}
+      ],
+      "regions": [
+        {"label": "the rug is still drawn around him", "x0": 0.2, "y0": 0.6, "x1": 0.42, "y1": 0.85, "minTexture": 0.02, "meanMin": [8, 8, 8]}
+      ]
+    },
+    {
+      "name": "tap-scratch",
+      "query": "behav=scratch&cam=body&ui=0",
+      "actions": [
+        {"step": 3},
+        {"click": [0.47, 0.47]},
+        {"step": 2.5}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "tapping a scratching Poe reacts with a head tilt", "js": "window.__demo.poe.reaction() ? window.__demo.poe.reaction().name : 'none'", "equals": "tilt"},
+        {"label": "the tap gets a soft woof", "js": "window.__demo.audio().events.filter(e => e.name === 'woof').length", "min": 1},
+        {"label": "the scratching pauses", "js": "window.__demo.poe.scratch().active", "equals": false}
+      ],
+      "regions": [
+        {"label": "the rug is still drawn under him", "x0": 0.05, "y0": 0.6, "x1": 0.3, "y1": 0.9, "minTexture": 0.02, "meanMin": [8, 8, 8]}
+      ]
+    },
+    {
+      "name": "tap-choose",
+      "query": "behav=nap&cam=sofa&ui=0",
+      "actions": [
+        {"step": 12},
+        {"click": [0.47, 0.42]},
+        {"step": 12}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the tap registered as a wake reaction", "js": "window.__demo.poe.reaction() ? window.__demo.poe.reaction().name : 'none'", "equals": "wake"},
+        {"label": "afterwards he picks another activity at random", "js": "window.__demo.poe.choices().length", "min": 1}
+      ],
+      "regions": [
+        {"label": "the couch is still drawn while he moves on to his new activity", "x0": 0.25, "y0": 0.55, "x1": 0.75, "y1": 0.7, "meanMin": [8, 8, 8], "meanMax": [210, 210, 210]}
+      ]
+    },
+    {
+      "name": "tap-device",
+      "device": "phone-portrait",
+      "query": "start=1",
+      "actions": [
+        {"step": 0.5},
+        {"tap": "#start"},
+        {"step": 0.5},
+        {"tap": [0.26, 0.58]},
+        {"step": 2}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "tapping the start screen on a phone starts the demo", "js": "window.__demo.ui().started", "equals": true},
+        {"label": "tapping Poe on a phone gets a reaction", "js": "window.__demo.poe.reaction() ? window.__demo.poe.reaction().name : 'none'", "equals": "alert"},
+        {"label": "the tap gets a soft woof", "js": "window.__demo.audio().events.filter(e => e.name === 'woof').length", "min": 1}
+      ],
+      "regions": [
+        {"label": "the room is still drawn on the phone after the taps", "x0": 0.05, "y0": 0.66, "x1": 0.3, "y1": 0.76, "minTexture": 0.02, "meanMin": [8, 8, 8]}
+      ],
+      "keep": true
+    }
+  ]
+}

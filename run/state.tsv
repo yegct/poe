@@ -187,3 +187,6 @@
 2026-12-22T22:16:28.557Z	t013	accepted	attempt=1;secs=1989;est=3
 2026-12-22T22:17:57.339Z	t013	phase	phase=replan;secs=88;in=19862;out=1471;exit=0;steps=7;tools=9;ctxMax=21119;compactions=0;reasoning=0.56;tps=30.2;longestStep=20;checks=0;ppTps=553;srvTps=30.5;drafted=741;accepted=451
 2026-12-22T22:17:57.372Z	t013	replanned	added=0;dropped=0;notes=
+2026-12-22T22:17:57.581Z	t014	started	est=2;base=6a41360d44ddb18e56f37226baccff3c040f32d1;title=Start screen and tapping Poe
+2026-12-22T22:47:23.110Z	t014	phase	phase=plan;secs=1766;in=42125;out=43948;exit=0;steps=35;tools=51;ctxMax=99859;compactions=0;reasoning=0.84;tps=26.5;longestStep=313;checks=4;checkSecs=54;ppTps=442;srvTps=28.5;drafted=47670;accepted=27000
+2026-12-22T22:47:23.130Z	t014	locked	sha256:36b7a5595c2f7a352bc2f82e1b878dea769d6ba5006c43fc075baa21672a1ffd
