@@ -38,7 +38,9 @@ function roundedRect(w, h, r, reverse) {
 
 // --- build -------------------------------------------------------------------
 
-export function buildGlasses() {
+// opts: { headNode, fitMeshes } — the head node the glasses hang under and
+// the face meshes the seated-fit measurement raycasts against.
+export function buildGlasses(opts = {}) {
   const group = new THREE.Group();
   group.name = 'glasses';
   group.visible = false; // off until something asks for them
@@ -107,13 +109,14 @@ export function buildGlasses() {
   part(new THREE.TubeGeometry(bridgeCurve, 10, 0.006, 8), frameMat, 'bridge');
 
   // Temple arms: thin tubes sweeping back from each hinge along the side of
-  // the head to just in front of the ears, ending in a short ear hook.
+  // the head to just in front of the ears, ending in a short ear hook that
+  // rests on the side of the skull.
   for (const sx of [-1, 1]) {
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(sx * 0.09, 0.042, 0.14),
-      new THREE.Vector3(sx * 0.124, 0.05, 0.08),
-      new THREE.Vector3(sx * 0.14, 0.054, 0.025),
-      new THREE.Vector3(sx * 0.134, 0.048, -0.008),
+      new THREE.Vector3(sx * 0.126, 0.05, 0.08),
+      new THREE.Vector3(sx * 0.142, 0.052, 0.025),
+      new THREE.Vector3(sx * 0.14, 0.048, -0.008),
     ]);
     part(new THREE.TubeGeometry(curve, 14, 0.0042, 6), frameMat, 'temple');
   }
@@ -176,6 +179,43 @@ export function buildGlasses() {
 
   // --- info -------------------------------------------------------------------
 
+  // Contact points (head space, glasses at rest): the bridge's underside at
+  // the stop between the eyes and the two temple hooks at the sides of the
+  // skull. seated() raycasts from each onto the face meshes: the frames are
+  // seated when every contact meets the face (touching or barely pressed),
+  // not floating in front of it or sunk in deep.
+  const CONTACTS = [
+    [0, 0.036, 0.143],
+    [-0.14, 0.048, -0.008],
+    [0.14, 0.048, -0.008],
+  ];
+  const ray = new THREE.Raycaster();
+  let seatedVal = null;
+
+  function computeSeated() {
+    const { headNode, fitMeshes } = opts;
+    if (!headNode || !fitMeshes || !fitMeshes.length) return false;
+    headNode.updateWorldMatrix(true, true);
+    const centre = new THREE.Vector3(0, 0, 0.02).applyMatrix4(headNode.matrixWorld);
+    const p = new THREE.Vector3();
+    const out = new THREE.Vector3();
+    for (const c of CONTACTS) {
+      p.set(...c).applyMatrix4(headNode.matrixWorld);
+      out.copy(p).sub(centre).normalize();
+      ray.set(p.clone().addScaledVector(out, 0.06), out.clone().negate());
+      const hits = ray.intersectObjects(fitMeshes, false);
+      if (!hits.length) return false;
+      const gap = hits[0].distance - 0.06;
+      if (gap > 0.006 || gap < -0.02) return false;
+    }
+    return true;
+  }
+
+  function seated() {
+    if (seatedVal === null) seatedVal = computeSeated();
+    return seatedVal;
+  }
+
   function parentedToHead() {
     for (let o = group.parent; o; o = o.parent) {
       if (o.name === 'head') return true;
@@ -195,6 +235,7 @@ export function buildGlasses() {
       return {
         animating: mode === 'appearing' || mode === 'disappearing',
         parentedToHead: parentedToHead(),
+        seated: seated(),
         studs: studs.length,
         studMetal: studMat.metalness >= 0.7,
       };

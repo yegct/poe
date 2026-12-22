@@ -1,6 +1,9 @@
-// Geometry helpers for Poe's face (t005): the deformations that turn unit
-// primitives into skull, muzzle and nose, the rose-ear petal, and the
-// small helpers that lay ridges on the skull surface and orient the ears.
+// Geometry helpers for Poe's face (t005, overhauled in t017): the
+// deformations that turn unit primitives into skull, muzzle and nose, the
+// rose-ear petal, and the helpers that lay wrinkle ridges on the skull
+// surface and orient the ears. The skull's bump field is shared between the
+// deformation and surfaceArc, so wrinkle tubes sit exactly on the deformed
+// surface instead of floating above it.
 
 import * as THREE from 'three';
 
@@ -16,52 +19,95 @@ const EAR_OUTER = new THREE.Color(0xb09478); // greyer tan, like the head
 const EAR_TIP = new THREE.Color(0x84644c); // a shade deeper at the tip
 const EAR_INNER = new THREE.Color(0x7d5648); // pinkish-grey inner ear
 
-// --- deformations -------------------------------------------------------------
+// --- skull bump field ----------------------------------------------------------
 
-// Unit sphere -> skull: radial brow ridges over the eyes, full cheeks, a
-// slightly flat crown and a shallow central groove that carries the pale
-// stripe. Then scaled to the head's broad proportions.
+// Radial additions of the skull deformation at a unit-sphere direction: brow
+// ridges over the eyes, the stop shelf under them, full cheeks, a slightly
+// flat crown, a shallow central groove and two frown creases between the
+// brows. deformSkull and surfaceArc both read this, so ridges lie on the
+// surface.
+export function skullBump(x, y, z) {
+  let r = 0;
+  // Brow ridges above each eye.
+  r += 0.055 * bump(x, 0.42, 0.3) * bump(y, 0.46, 0.32) * bump(z, 0.76, 0.42);
+  r += 0.055 * bump(x, -0.42, 0.3) * bump(y, 0.46, 0.32) * bump(z, 0.76, 0.42);
+  // The stop: a slight shelf where the forehead meets the muzzle.
+  r += 0.035 * bump(y, -0.1, 0.28) * bump(z, 0.88, 0.3) * bump(x, 0, 0.5);
+  // Cheek muscles, full beside the muzzle.
+  r += 0.09 * bump(x, 0.7, 0.4) * bump(y, -0.25, 0.45) * bump(z, 0.5, 0.5);
+  r += 0.09 * bump(x, -0.7, 0.4) * bump(y, -0.25, 0.45) * bump(z, 0.5, 0.5);
+  // Slightly flat crown between the ears.
+  r -= 0.07 * smooth01((y - 0.45) / 0.55);
+  // Shallow groove down the middle of the forehead.
+  r -= 0.02 * Math.exp(-((x / 0.11) ** 2)) * smooth01(z) * smooth01(y + 0.3);
+  // Frown creases between the brows.
+  r -= 0.03 * bump(x, 0.14, 0.08) * bump(y, 0.4, 0.2) * smooth01(z);
+  r -= 0.03 * bump(x, -0.14, 0.08) * bump(y, 0.4, 0.2) * smooth01(z);
+  // A horizontal forehead crease across the brow.
+  r -= 0.022 * bump(y, 0.55, 0.12) * smooth01((z - 0.3) / 0.5);
+  return r;
+}
+
+// Unit sphere -> skull: the bump field above, then the head's broad scale.
 export function deformSkull(geo) {
   const pos = geo.attributes.position;
   const v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i);
-    const { x, y, z } = v;
-    let r = 1;
-    // Brow ridges above each eye.
-    r += 0.05 * bump(x, 0.42, 0.3) * bump(y, 0.46, 0.32) * bump(z, 0.76, 0.42);
-    r += 0.05 * bump(x, -0.42, 0.3) * bump(y, 0.46, 0.32) * bump(z, 0.76, 0.42);
-    // Cheek muscles, full beside the muzzle.
-    r += 0.09 * bump(x, 0.7, 0.4) * bump(y, -0.25, 0.45) * bump(z, 0.5, 0.5);
-    r += 0.09 * bump(x, -0.7, 0.4) * bump(y, -0.25, 0.45) * bump(z, 0.5, 0.5);
-    // Slightly flat crown between the ears.
-    r -= 0.07 * smooth01((y - 0.45) / 0.55);
-    // Shallow groove down the middle of the forehead.
-    r -= 0.02 * Math.exp(-((x / 0.11) ** 2)) * smooth01(z) * smooth01(y + 0.3);
-    pos.setXYZ(i, x * r, y * r, z * r);
+    const r = 1 + skullBump(v.x, v.y, v.z);
+    pos.setXYZ(i, v.x * r, v.y * r, v.z * r);
   }
   geo.scale(0.15, 0.133, 0.152);
   geo.computeVertexNormals();
 }
 
-// Unit sphere -> muzzle: broader and squarer towards the nose, top and
-// bottom a little flattened so the lips and jaw can meet it.
+// Unit sphere -> muzzle: broader and squarer towards the nose (a blocky pit
+// bull muzzle), top and bottom a little flattened so the lips and jaw can
+// meet it, with a shallow groove across the front where the lip line runs.
+// The bump field is shared with muzzleArc so the lip seam lies on the
+// surface.
+export function muzzleBump(x, y, z) {
+  let r = 0;
+  // Mouth-line groove: a shallow crease across the front at lip height.
+  r -= 0.075 * bump(y, -0.78, 0.13) * smooth01((z - 0.1) / 0.5);
+  return r;
+}
+
 export function deformMuzzle(geo) {
   const pos = geo.attributes.position;
   const v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i);
     const front = smooth01((v.z - 0.05) / 0.95);
-    const x = v.x * (1 + 0.3 * front);
-    const y = v.y * (1 - 0.12 * smooth01(v.y) - 0.1 * smooth01(-v.y));
-    pos.setXYZ(i, x, y, v.z);
+    const boxy = smooth01((v.z - 0.35) / 0.65);
+    const x = v.x * (1 + 0.26 * front + 0.14 * boxy);
+    const y = v.y * (1 - 0.13 * smooth01(v.y) - 0.11 * smooth01(-v.y));
+    const r = 1 + muzzleBump(x, y, v.z);
+    pos.setXYZ(i, x * r, y * r, v.z * r);
   }
-  geo.scale(0.082, 0.075, 0.108);
+  geo.scale(0.083, 0.074, 0.112);
   geo.computeVertexNormals();
 }
 
+// A point on the deformed muzzle surface for a unit-sphere direction (plus a
+// radial lift), in muzzle-mesh space.
+export function muzzlePoint(dir, lift = 0) {
+  const v = new THREE.Vector3(...dir).normalize();
+  const front = smooth01((v.z - 0.05) / 0.95);
+  const boxy = smooth01((v.z - 0.35) / 0.65);
+  const x = v.x * (1 + 0.26 * front + 0.14 * boxy);
+  const y = v.y * (1 - 0.13 * smooth01(v.y) - 0.11 * smooth01(-v.y));
+  const r = 1 + muzzleBump(x, y, v.z) + lift;
+  return new THREE.Vector3(x * r * 0.083, y * r * 0.074, v.z * r * 0.112);
+}
+
+// A ridge or seam lying on the muzzle through a list of unit directions.
+export function muzzleArc(dirs, lift = 0) {
+  return new THREE.CatmullRomCurve3(dirs.map((d) => muzzlePoint(d, lift)));
+}
+
 // Unit sphere -> nose pad: broad, bottom flattened, top slightly dished,
-// with two nostril dents on the front.
+// with two deep nostril dents on the front.
 export function deformNose(geo) {
   const pos = geo.attributes.position;
   const v = new THREE.Vector3();
@@ -69,14 +115,14 @@ export function deformNose(geo) {
     v.fromBufferAttribute(pos, i);
     const { x, y, z } = v;
     let r = 1;
-    r -= 0.16 * bump(x, 0.36, 0.17) * bump(y, -0.22, 0.3) * smooth01(z);
-    r -= 0.16 * bump(x, -0.36, 0.17) * bump(y, -0.22, 0.3) * smooth01(z);
+    r -= 0.2 * bump(x, 0.34, 0.14) * bump(y, -0.22, 0.3) * smooth01(z);
+    r -= 0.2 * bump(x, -0.34, 0.14) * bump(y, -0.22, 0.3) * smooth01(z);
     r -= 0.05 * Math.exp(-((x / 0.22) ** 2)) * smooth01(y) * smooth01(z);
     let yy = y * r;
     if (yy < 0) yy *= 0.85;
     pos.setXYZ(i, x * r, yy, z * r);
   }
-  geo.scale(0.058, 0.04, 0.042);
+  geo.scale(0.061, 0.045, 0.046);
   geo.computeVertexNormals();
 }
 
@@ -84,7 +130,8 @@ export function deformNose(geo) {
 
 const SKULL_R = { x: 0.15, y: 0.133, z: 0.152 };
 
-// Point on the (undented) skull ellipsoid for a unit-sphere direction.
+// Point on the deformed skull ellipsoid for a unit-sphere direction and a
+// radial factor.
 function skullPoint(dir, factor = 1) {
   const d = new THREE.Vector3(...dir).normalize();
   return new THREE.Vector3(
@@ -94,21 +141,17 @@ function skullPoint(dir, factor = 1) {
   );
 }
 
-// A ridge lying on the skull: an arc of directions swept around a centre
-// direction, horizontally across the surface, tube-ified by the caller.
-export function surfaceArc(centre, spread, factor) {
+// A ridge lying on the skull: an arc of directions swept horizontally across
+// the surface around a centre direction, each point lifted just above the
+// deformed surface. The caller tube-ifies the curve.
+export function surfaceArc(centre, spread, lift = 0.004) {
   const c = new THREE.Vector3(...centre).normalize();
-  const h = new THREE.Vector3()
-    .crossVectors(c, new THREE.Vector3(0, 1, 0))
-    .normalize();
+  const h = new THREE.Vector3().crossVectors(c, new THREE.Vector3(0, 1, 0)).normalize();
   const pts = [];
   for (let i = 0; i <= 6; i++) {
     const phi = -spread + (2 * spread * i) / 6;
-    const d = c
-      .clone()
-      .multiplyScalar(Math.cos(phi))
-      .addScaledVector(h, Math.sin(phi));
-    pts.push(skullPoint(d.toArray(), factor));
+    const d = c.clone().multiplyScalar(Math.cos(phi)).addScaledVector(h, Math.sin(phi));
+    pts.push(skullPoint(d.toArray(), 1 + skullBump(d.x, d.y, d.z) + lift));
   }
   return new THREE.CatmullRomCurve3(pts);
 }
@@ -126,8 +169,8 @@ export function orientEar(g, L, I) {
 // --- ear petal -------------------------------------------------------------------
 
 // Ear petal: an extruded, bevelled teardrop, then curled along its length
-// (the rose fold, towards +z) and cupped across its width (concave +z),
-// so the inner ear faces +z and the tip folds over towards it.
+// (the rose fold, towards +z) and cupped across its width (concave +z), so
+// the inner ear faces +z and the tip folds over towards it.
 export function earGeometry(curl, cup) {
   const s = new THREE.Shape();
   s.moveTo(-0.04, 0.004);

@@ -180,6 +180,12 @@ const demo = {
       poe.setJawOpen(x);
     },
 
+    // Set the mouth's speech-like shape by name (t017): rest, open, wide,
+    // round or press; step() blends the jaw and lip shaping towards it.
+    setMouthShape(name) {
+      poe.setMouthShape(name);
+    },
+
     // Start the glasses' appear (true) or disappear (false) animation (t006).
     setGlasses(on) {
       poe.setGlasses(on);

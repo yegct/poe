@@ -24,8 +24,8 @@ const COAT_DEEP = new THREE.Color(0x9a5a2a); // red-tan, deepest on back/sides
 const HEAD_TINT = new THREE.Color(0xbfa38b); // head a touch lighter and greyer
 const COAT_WHITE = new THREE.Color(0xe9e2d6); // blaze, bib and paws
 const TOE_BROWN = new THREE.Color(0x7a5233); // brown toe on a white paw
-const MUZZLE_GREYBROWN = new THREE.Color(0x7c6d5e); // grey-brown muzzle
-const LIP_GREY = new THREE.Color(0x8d857b); // grey-tinged lower lip
+const MUZZLE_GREYBROWN = new THREE.Color(0x6f675d); // grey-brown muzzle
+const LIP_GREY = new THREE.Color(0x6b6459); // grey-tinged lower lip
 const CHIN_GREY = new THREE.Color(0x8f8172); // greyer chin under the jaw
 
 // Paws painted with one brown toe (the design: "a few have a brown toe").
@@ -248,7 +248,7 @@ export function paintMarkings(group) {
       // Face parts carry their own colours over the base.
       let stripeW = 0;
       if (tag === 'head') {
-        c.lerp(HEAD_TINT, 0.42);
+        c.lerp(HEAD_TINT, 0.5);
         maxHeadHalfWidth = Math.max(maxHeadHalfWidth, Math.abs(p.x));
         // Faint pale stripe between the eyes, down the forehead to the
         // stop: a narrow band on the front of the skull.
@@ -266,9 +266,9 @@ export function paintMarkings(group) {
           coatN.head++;
         }
       } else if (tag === 'muzzle') {
-        c.lerp(MUZZLE_GREYBROWN, 0.8);
+        c.lerp(MUZZLE_GREYBROWN, 0.9);
       } else if (tag === 'lowerLip') {
-        c.lerp(LIP_GREY, 0.82);
+        c.lerp(LIP_GREY, 0.8);
       } else if (tag === 'jaw') {
         c.lerp(CHIN_GREY, 0.55);
       } else if (tag === 'wrinkle') {

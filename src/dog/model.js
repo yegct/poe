@@ -35,8 +35,9 @@ export function buildPoe(scene, opts = {}) {
   const body = buildBody(group, coatMat, face.headNode);
 
   // The philosopher glasses (t006): hang under the head node so they sit on
-  // the muzzle and follow the head; off until something asks for them.
-  const glasses = buildGlasses();
+  // the muzzle and follow the head; off until something asks for them. The
+  // seated-fit measurement raycasts against the face's fit meshes.
+  const glasses = buildGlasses({ headNode: face.headNode, fitMeshes: face.fitMeshes });
   face.headNode.add(glasses.group);
 
   // --- rig (t007) ------------------------------------------------------------------
@@ -177,6 +178,10 @@ export function buildPoe(scene, opts = {}) {
 
     setJawOpen(x) {
       face.setJawOpen(x);
+    },
+
+    setMouthShape(name) {
+      face.setMouthShape(name);
     },
 
     // The glasses (t006): on/off state, info for checks, and the toggle.

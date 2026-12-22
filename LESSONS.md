@@ -33,3 +33,10 @@
   meshes sharing one BufferGeometry cannot carry different paint — the later
   pass overwrites the shared attribute, so the first mesh's paint silently
   disappears while vertex counters recorded during its pass still report it.
+- Object3D.updateMatrixWorld(force) refreshes an object and its descendants
+  but not its ancestors: before raycasting against a nested scene (e.g. a
+  fit measurement from an info() hook), call updateWorldMatrix(true, true)
+  on the subtree root so parent transforms are current too.
+- When a jaw pivot opens, the jaw's own lit top surface faces the camera and
+  occludes any dark mouth interior fixed to the head; parenting the dark
+  mouth floor to the jaw pivot is what makes an open mouth read dark.
