@@ -1,0 +1,130 @@
+{
+  "views": [
+    {
+      "name": "wide-drift",
+      "query": "ui=0",
+      "actions": [
+        {"js": "window.__path = 0; (function(){ let prev = window.__demo.camera(); for (let i = 0; i < 20; i++) { window.__demo.step(0.5); const c = window.__demo.camera(); window.__path += Math.hypot(c.x - prev.x, c.y - prev.y, c.z - prev.z); prev = c; } })()"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the wide shot drifts while nothing else moves", "js": "window.__path", "min": 0.1},
+        {"label": "the drift is slow", "js": "window.__path", "max": 3}
+      ],
+      "regions": [
+        {"label": "the wide shot shows the couch against the wall",
+         "x0": 0.44, "y0": 0.38, "x1": 0.62, "y1": 0.56,
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250],
+         "differsFrom": {"x0": 0.44, "y0": 0.15, "x1": 0.62, "y1": 0.32, "by": 15}},
+        {"label": "the ottoman stands out from the rug in the wide shot",
+         "x0": 0.45, "y0": 0.62, "x1": 0.60, "y1": 0.80,
+         "differsFrom": {"x0": 0.28, "y0": 0.68, "x1": 0.40, "y1": 0.82, "by": 25}},
+        {"label": "the rug is drawn with its woven pattern",
+         "x0": 0.26, "y0": 0.72, "x1": 0.40, "y1": 0.88, "minTexture": 0.5}
+      ],
+      "keep": true
+    },
+    {
+      "name": "glide-face",
+      "query": "ui=0",
+      "actions": [
+        {"js": "window.__c0 = window.__demo.camera(); if (window.__demo.debug.cameraShot) window.__demo.debug.cameraShot('face')"},
+        {"step": 5}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the camera glides in until Poe's face is close",
+         "js": "(() => { const c = window.__demo.camera(); const h = window.__demo.poe.worldOf('head'); return Math.hypot(c.x - h.x, c.y - h.y, c.z - h.z); })()",
+         "max": 2.0},
+        {"label": "the camera travelled a long way from the wide shot",
+         "js": "(() => { const c = window.__demo.camera(); return Math.hypot(c.x - window.__c0.x, c.y - window.__c0.y, c.z - window.__c0.z); })()",
+         "min": 1.5},
+        {"label": "the shot is the face close-up",
+         "js": "(window.__demo.cameraInfo ? window.__demo.cameraInfo().shot : null)",
+         "equals": "face"}
+      ],
+      "regions": [
+        {"label": "the face close-up fills the frame, warm and detailed",
+         "x0": 0.30, "y0": 0.14, "x1": 0.70, "y1": 0.86,
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250], "minTexture": 0.8}
+      ],
+      "keep": true
+    },
+    {
+      "name": "glide-back",
+      "query": "ui=0",
+      "actions": [
+        {"js": "if (window.__demo.debug.cameraShot) window.__demo.debug.cameraShot('face')"},
+        {"step": 5},
+        {"js": "if (window.__demo.debug.cameraShot) window.__demo.debug.cameraShot('wide')"},
+        {"step": 5}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the camera glides back out away from the face",
+         "js": "(() => { const c = window.__demo.camera(); const h = window.__demo.poe.worldOf('head'); return Math.hypot(c.x - h.x, c.y - h.y, c.z - h.z); })()",
+         "min": 3.5},
+        {"label": "the shot is the wide shot again",
+         "js": "(window.__demo.cameraInfo ? window.__demo.cameraInfo().shot : null)",
+         "equals": "wide"}
+      ],
+      "regions": [
+        {"label": "the room is drawn again after gliding out",
+         "x0": 0.30, "y0": 0.70, "x1": 0.70, "y1": 0.90, "minTexture": 0.5}
+      ]
+    },
+    {
+      "name": "wide-param",
+      "query": "cam=wide&ui=0",
+      "actions": [
+        {"step": 2}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "cam=wide selects the directed wide shot",
+         "js": "(window.__demo.cameraInfo ? window.__demo.cameraInfo().shot : null)",
+         "equals": "wide"}
+      ]
+    },
+    {
+      "name": "follow-run",
+      "query": "behav=run&ui=0",
+      "actions": [
+        {"js": "window.__maxJump = 0; window.__folSeen = false; (function(){ let prev = window.__demo.camera(); for (let i = 0; i < 40; i++) { window.__demo.step(0.5); const c = window.__demo.camera(); window.__maxJump = Math.max(window.__maxJump, Math.hypot(c.x - prev.x, c.y - prev.y, c.z - prev.z)); prev = c; const inf = window.__demo.cameraInfo && window.__demo.cameraInfo(); if (inf && inf.following) window.__folSeen = true; } })()"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the camera moves smoothly while he runs, never jumping",
+         "js": "window.__maxJump", "max": 1.5},
+        {"label": "the director reports its follow state",
+         "js": "(window.__demo.cameraInfo ? typeof window.__demo.cameraInfo().following : 'none')",
+         "equals": "boolean"},
+        {"label": "the shot stays the wide shot while he runs",
+         "js": "(window.__demo.cameraInfo ? window.__demo.cameraInfo().shot : null)",
+         "equals": "wide"}
+      ]
+    },
+    {
+      "name": "portrait",
+      "device": "phone-portrait",
+      "query": "ui=0",
+      "actions": [
+        {"step": 2}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the portrait view does not crop tighter than the landscape default",
+         "js": "(window.__demo.cameraInfo ? window.__demo.cameraInfo().fov : 0)",
+         "min": 50}
+      ],
+      "regions": [
+        {"label": "the couch stays in frame on the tall screen",
+         "x0": 0.28, "y0": 0.40, "x1": 0.92, "y1": 0.58,
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250],
+         "differsFrom": {"x0": 0.30, "y0": 0.15, "x1": 0.90, "y1": 0.32, "by": 15}},
+        {"label": "the rug and ottoman stay in frame on the tall screen",
+         "x0": 0.20, "y0": 0.62, "x1": 0.90, "y1": 0.92, "minTexture": 0.5}
+      ]
+    }
+  ]
+}
