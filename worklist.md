@@ -1,23 +1,5 @@
 # Worklist
 
-## t012: Philosopher mode and the quote ticker
-
-Estimate: 3 h
-Depends on: t006, t010, t011, t017
-
-Philosopher mode: `src/quotes.txt` is imported and parsed (`quote |
-author`), shown in shuffled order with no repeat until all 111 have been
-shown; after a few dog behaviours (about every minute or two) the camera
-glides to a face close-up, the glasses appear with a settle wobble, a soft
-translucent band at the bottom scrolls the quote right to left at a steady
-reading pace with the spoken word lightly highlighted and the author's name
-after it, and his mouth opens and closes in time with the syllables; when
-the quote ends the camera pulls back and the glasses disappear. Each quote
-takes about 10–20 s. The ticker text scales to stay readable on a phone.
-Done: probes expose the active quote, its word index and the jaw state in
-sync; a view with `quote=` and `behav=philosophy` shows the band and the
-highlighted word.
-
 ## t013: Generated sound
 
 Estimate: 3 h

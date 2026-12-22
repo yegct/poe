@@ -170,3 +170,6 @@
 2026-12-22T20:49:45.794Z	t012	phase	phase=implement-1;secs=3860;in=69167;out=102050;exit=0;steps=60;tools=74;ctxMax=184276;compactions=0;reasoning=0.82;tps=27.7;longestStep=1175;firstEdit=2175;checks=6;checkSecs=42;ppTps=451;srvTps=28;drafted=112320;accepted=63859
 2026-12-22T20:50:19.143Z	t012	check	kind=verify;secs=33;views=28;code=0
 2026-12-22T20:50:19.143Z	t012	attempt-ended	n=1;result=pass;secs=3860;banked=0;out=scratch/checks/t012/verify-1
+2026-12-22T20:57:04.633Z	t012	phase	phase=verdict-1;secs=404;in=15340;out=10531;exit=0;steps=6;tools=7;ctxMax=25766;compactions=0;reasoning=0.87;tps=28.5;longestStep=241;checks=0;ppTps=496;srvTps=28.5;drafted=9234;accepted=5037
+2026-12-22T20:57:04.634Z	t012	verdict	n=1;result=accept
+2026-12-22T20:57:06.064Z	t012	accepted	attempt=1;secs=3860;est=3
