@@ -1,0 +1,109 @@
+{
+  "views": [
+    {
+      "name": "body-front",
+      "query": "cam=body&ui=0",
+      "actions": [ {"step": 1} ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the rebuilt body is muscular",
+         "js": "(window.__demo.poe.build ? window.__demo.poe.build().muscular : false)", "truthy": true},
+        {"label": "the rebuilt body has a deep chest",
+         "js": "(window.__demo.poe.build ? window.__demo.poe.build().deepChest : false)", "truthy": true},
+        {"label": "the rebuilt body has a broad head",
+         "js": "(window.__demo.poe.build ? window.__demo.poe.build().broadHead : false)", "truthy": true},
+        {"label": "he has a thin tapered tail",
+         "js": "(window.__demo.poe.build ? window.__demo.poe.build().tail : false)", "truthy": true},
+        {"label": "a white blaze is painted down his chest",
+         "js": "(window.__demo.poe.markings ? window.__demo.poe.markings().blaze : false)", "truthy": true},
+        {"label": "the blaze widens into a white chest bib",
+         "js": "(window.__demo.poe.markings ? window.__demo.poe.markings().bib : false)", "truthy": true},
+        {"label": "his paws are painted white",
+         "js": "(window.__demo.poe.markings ? window.__demo.poe.markings().paws : false)", "truthy": true},
+        {"label": "a few paws carry a brown toe",
+         "js": "(window.__demo.poe.markings ? window.__demo.poe.markings().brownToes : 0)", "min": 1},
+        {"label": "the back and sides are painted the deepest orange-tan, warmer than the head",
+         "js": "(() => { const c = window.__demo.poe.coat && window.__demo.poe.coat(); if (!c) return false; const warm = (x) => x.r - x.b; return (Math.min(warm(c.back), warm(c.side)) - warm(c.head)) >= 6; })()",
+         "truthy": true},
+        {"label": "the head is painted slightly lighter than the back and sides",
+         "js": "(() => { const c = window.__demo.poe.coat && window.__demo.poe.coat(); if (!c) return false; const lum = (x) => 0.2126 * x.r + 0.7152 * x.g + 0.0722 * x.b; return (lum(c.head) - Math.max(lum(c.back), lum(c.side))) >= 2; })()",
+         "truthy": true}
+      ],
+      "regions": [
+        {"label": "the standing dog is drawn, not blank",
+         "x0": 0.22, "y0": 0.14, "x1": 0.70, "y1": 0.78,
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250]},
+        {"label": "his torso shows the warm fawn red-tan coat",
+         "x0": 0.38, "y0": 0.32, "x1": 0.64, "y1": 0.58,
+         "minDiff": [[0, 2, 20]], "meanMin": [10, 10, 10], "meanMax": [250, 250, 250]},
+        {"label": "the white blaze on his chest stands out against the rug around him",
+         "x0": 0.36, "y0": 0.40, "x1": 0.46, "y1": 0.58,
+         "brighterThan": {"x0": 0.05, "y0": 0.62, "x1": 0.17, "y1": 0.85, "by": 40}}
+      ],
+      "keep": true
+    },
+    {
+      "name": "body-side",
+      "query": "cam=side&ui=0",
+      "actions": [ {"step": 1} ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "he has a thin tapered tail",
+         "js": "(window.__demo.poe.build ? window.__demo.poe.build().tail : false)", "truthy": true},
+        {"label": "the rebuilt body has a deep chest",
+         "js": "(window.__demo.poe.build ? window.__demo.poe.build().deepChest : false)", "truthy": true}
+      ],
+      "regions": [
+        {"label": "the dog from the side is drawn, not blank",
+         "x0": 0.25, "y0": 0.15, "x1": 0.75, "y1": 0.75,
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250]},
+        {"label": "his back and sides show the warm fawn red-tan coat",
+         "x0": 0.42, "y0": 0.30, "x1": 0.62, "y1": 0.52,
+         "minDiff": [[0, 2, 20]], "meanMin": [10, 10, 10], "meanMax": [250, 250, 250]}
+      ]
+    },
+    {
+      "name": "body-pose",
+      "query": "cam=body&ui=0",
+      "actions": [
+        {"step": 1},
+        {"js": "window.__demo.debug.setPose && window.__demo.debug.setPose('lie')"},
+        {"step": 6}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the lying pose is reported",
+         "js": "(window.__demo.poe.pose ? window.__demo.poe.pose().name : 'none')", "equals": "lie"},
+        {"label": "the lie transition has settled",
+         "js": "(window.__demo.poe.pose ? window.__demo.poe.pose().blend : 0)", "min": 0.99}
+      ],
+      "regions": [
+        {"label": "the lying dog is drawn, not blank",
+         "x0": 0.24, "y0": 0.30, "x1": 0.72, "y1": 0.78,
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250]},
+        {"label": "his white blaze on the chest is bright against the rug he lies on",
+         "x0": 0.40, "y0": 0.615, "x1": 0.435, "y1": 0.685,
+         "brighterThan": {"x0": 0.75, "y0": 0.75, "x1": 0.92, "y1": 0.92, "by": 40}}
+      ],
+      "keep": true
+    },
+    {
+      "name": "run-body",
+      "query": "behav=run&cam=run&ui=0",
+      "actions": [ {"step": 7} ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "Poe is running in this view",
+         "js": "(window.__demo.poe.behavior && window.__demo.poe.behavior())", "equals": "run"}
+      ],
+      "regions": [
+        {"label": "the running dog is drawn on the ring, not blank",
+         "x0": 0.60, "y0": 0.24, "x1": 0.86, "y1": 0.66,
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250]},
+        {"label": "his white chest blaze is bright against the rug as he runs",
+         "x0": 0.69, "y0": 0.36, "x1": 0.78, "y1": 0.54,
+         "brighterThan": {"x0": 0.30, "y0": 0.62, "x1": 0.45, "y1": 0.75, "by": 40}}
+      ]
+    }
+  ]
+}

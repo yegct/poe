@@ -103,3 +103,6 @@
 2026-12-22T11:11:55.557Z	t016	added	source=replan+notes;after=t008
 2026-12-22T11:11:55.557Z	t017	added	source=replan+notes;after=t008
 2026-12-22T11:11:55.557Z	t008	replanned	added=2;dropped=0;notes=001-20261222-043047-note.md
+2026-12-22T11:11:55.797Z	t016	started	est=3;base=f2f95e8001ce92407afeab47ee79efbf4645a93d;title=Pit bull body model overhaul
+2026-12-22T11:48:23.614Z	t016	phase	phase=plan;secs=2188;in=44380;out=55207;exit=0;steps=41;tools=56;ctxMax=112544;compactions=0;reasoning=0.84;tps=26.6;longestStep=357;checks=9;checkSecs=142;ppTps=444;srvTps=29.4;drafted=58590;accepted=34659
+2026-12-22T11:48:23.632Z	t016	locked	sha256:033f02e5296fcd3bc6db101bf326c36437664b29dd1e8bfd029938352984efcc
