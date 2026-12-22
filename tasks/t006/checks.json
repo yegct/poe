@@ -1,0 +1,66 @@
+{
+  "views": [
+    {
+      "name": "glasses-on",
+      "query": "cam=face",
+      "actions": [
+        {"step": 1},
+        {"js": "window.__demo.debug.setGlasses && window.__demo.debug.setGlasses(true)"},
+        {"step": 2}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the probe reports the glasses on", "js": "(typeof window.__demo.poe.glasses === 'function' ? window.__demo.poe.glasses() : false)", "truthy": true},
+        {"label": "the glasses hang under the head node", "js": "(typeof window.__demo.poe.glassesInfo === 'function' ? window.__demo.poe.glassesInfo().parentedToHead : false)", "truthy": true},
+        {"label": "there are studs at the hinges", "js": "(typeof window.__demo.poe.glassesInfo === 'function' ? window.__demo.poe.glassesInfo().studs : 0)", "min": 2},
+        {"label": "the studs are a metal material", "js": "(typeof window.__demo.poe.glassesInfo === 'function' ? window.__demo.poe.glassesInfo().studMetal : false)", "truthy": true},
+        {"label": "the appear animation has settled", "js": "(typeof window.__demo.poe.glassesInfo === 'function' ? window.__demo.poe.glassesInfo().animating : true)", "equals": false}
+      ],
+      "regions": [
+        {"label": "the face close-up is still drawn",
+         "x0": 0.30, "y0": 0.14, "x1": 0.70, "y1": 0.86,
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250]},
+        {"label": "the dark frames sit over the eyes, darker than the lit forehead",
+         "x0": 0.33, "y0": 0.32, "x1": 0.60, "y1": 0.47,
+         "darkerThan": {"x0": 0.48, "y0": 0.23, "x1": 0.62, "y1": 0.31, "by": 20}}
+      ],
+      "keep": true
+    },
+    {
+      "name": "glasses-off",
+      "query": "cam=face",
+      "actions": [
+        {"step": 1},
+        {"js": "window.__demo.debug.setGlasses && window.__demo.debug.setGlasses(true)"},
+        {"step": 1},
+        {"js": "window.__demo.debug.setGlasses && window.__demo.debug.setGlasses(false)"},
+        {"step": 1.5}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the probe reports the glasses off", "js": "(typeof window.__demo.poe.glasses === 'function' ? window.__demo.poe.glasses() : false)", "equals": false},
+        {"label": "the disappear animation has settled", "js": "(typeof window.__demo.poe.glassesInfo === 'function' ? window.__demo.poe.glassesInfo().animating : true)", "equals": false}
+      ],
+      "regions": [
+        {"label": "the face close-up is still drawn with the glasses off",
+         "x0": 0.30, "y0": 0.14, "x1": 0.70, "y1": 0.86,
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250]}
+      ],
+      "keep": true
+    },
+    {
+      "name": "glasses-appear",
+      "query": "cam=face",
+      "actions": [
+        {"step": 1},
+        {"js": "window.__demo.debug.setGlasses && window.__demo.debug.setGlasses(true)"},
+        {"step": 0.05}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the glasses are on straight away", "js": "(typeof window.__demo.poe.glasses === 'function' ? window.__demo.poe.glasses() : false)", "truthy": true},
+        {"label": "the settle wobble is still playing", "js": "(typeof window.__demo.poe.glassesInfo === 'function' ? window.__demo.poe.glassesInfo().animating : false)", "truthy": true}
+      ]
+    }
+  ]
+}

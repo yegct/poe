@@ -64,3 +64,6 @@
 2026-12-22T06:07:02.387Z	t005	accepted	attempt=1;secs=4317;est=3
 2026-12-22T06:11:29.695Z	t005	phase	phase=replan;secs=266;in=26906;out=7051;exit=0;steps=10;tools=19;ctxMax=33531;compactions=0;reasoning=0.63;tps=33;longestStep=83;checks=0;ppTps=539;srvTps=33.1;drafted=6006;accepted=4050
 2026-12-22T06:11:29.713Z	t005	replanned	added=0;dropped=0;notes=
+2026-12-22T06:11:30.014Z	t006	started	est=1.5;base=ac7307cad419184ca324656e38fee1bee933cbe1;title=Glasses
+2026-12-22T06:34:29.263Z	t006	phase	phase=plan;secs=1379;in=33676;out=33774;exit=0;steps=25;tools=29;ctxMax=75532;compactions=0;reasoning=0.87;tps=26;longestStep=389;checks=6;checkSecs=84;ppTps=472;srvTps=28.8;drafted=36429;accepted=20602
+2026-12-22T06:34:29.282Z	t006	locked	sha256:ca094f81d8f9d0f8f4fa403aa933fdfc812b78c0af3d6c9677c61819b2dae873
