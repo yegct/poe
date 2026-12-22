@@ -1,18 +1,5 @@
 # Worklist
 
-## t003: Furniture and small props
-
-Estimate: 2 h
-Depends on: t002
-
-The furniture: a grey-green fabric couch with cushions and a dark throw
-blanket, a round ottoman in the middle of the floor, and a few small
-everyday objects (a side table with a book and a mug, a dog ball). Soft,
-stylised looks from primitives and rounded boxes with procedural fabric
-textures; everything receives shadows. Done: the wide shot plainly shows
-couch, ottoman, rug and props; the couch and ottoman surfaces show fabric
-texture rather than flat colour.
-
 ## t004: Poe's body
 
 Estimate: 2.5 h
