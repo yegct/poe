@@ -1,0 +1,100 @@
+{
+  "views": [
+    {
+      "name": "sound-nap",
+      "query": "behav=nap&ui=0",
+      "actions": [
+        {"js": "window.__A = () => (window.__demo.audio ? window.__demo.audio() : {muted: null, masterGain: null, contextState: null, roomTone: false, events: []}); for (let i = 0; i < 80; i++) window.__demo.step(0.25);"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the audio hook exists", "js": "!!window.__demo.audio", "truthy": true},
+        {"label": "snoring sounds while he naps", "js": "window.__A().events.filter(e => e.name === 'snore').length", "min": 2},
+        {"label": "the snoring runs through the nap, not just once", "js": "(() => { const s = window.__A().events.filter(e => e.name === 'snore'); return s.length > 1 ? s[s.length - 1].t - s[0].t : NaN; })()", "min": 4}
+      ],
+      "keep": true
+    },
+    {
+      "name": "sound-run",
+      "query": "behav=run&ui=0",
+      "actions": [
+        {"js": "window.__A = () => (window.__demo.audio ? window.__demo.audio() : {muted: null, masterGain: null, contextState: null, roomTone: false, events: []}); for (let i = 0; i < 48; i++) window.__demo.step(0.25);"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "paw steps sound while he runs", "js": "window.__A().events.filter(e => e.name === 'paw').length", "min": 4},
+        {"label": "no snoring while he runs", "js": "window.__A().events.filter(e => e.name === 'snore').length", "equals": 0}
+      ]
+    },
+    {
+      "name": "sound-scratch",
+      "query": "behav=scratch&ui=0",
+      "actions": [
+        {"js": "window.__A = () => (window.__demo.audio ? window.__demo.audio() : {muted: null, masterGain: null, contextState: null, roomTone: false, events: []}); for (let i = 0; i < 48; i++) window.__demo.step(0.25);"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "scratching sounds while he scratches", "js": "window.__A().events.filter(e => e.name === 'scratch').length", "min": 3},
+        {"label": "no running paw steps while he sits and scratches", "js": "window.__A().events.filter(e => e.name === 'paw').length", "equals": 0}
+      ]
+    },
+    {
+      "name": "sound-extra",
+      "query": "behav=yawn&ui=0",
+      "actions": [
+        {"js": "window.__A = () => (window.__demo.audio ? window.__demo.audio() : {muted: null, masterGain: null, contextState: null, roomTone: false, events: []}); for (let i = 0; i < 56; i++) window.__demo.step(0.25);"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "a huff, yawn or snort sounds for the quiet extra", "js": "window.__A().events.filter(e => ['huff', 'yawn', 'snort'].includes(e.name)).length", "min": 1}
+      ]
+    },
+    {
+      "name": "quote-mumble",
+      "query": "behav=philosophy&quote=0&ui=0",
+      "actions": [
+        {"js": "window.__A = () => (window.__demo.audio ? window.__demo.audio() : {muted: null, masterGain: null, contextState: null, roomTone: false, events: []}); window.__wc = 0; for (let i = 0; i < 144; i++) { window.__demo.step(0.25); if (window.__demo.philosophy && window.__demo.philosophy().active) window.__wc = Math.max(window.__wc, window.__demo.philosophy().wordCount); }"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "quiet mumble woofs sound during the quote", "js": "window.__A().events.filter(e => e.name === 'mumble').length", "min": 3},
+        {"label": "the mumbles are spread across the whole quote", "js": "(() => { const m = window.__A().events.filter(e => e.name === 'mumble'); return m.length > 1 ? m[m.length - 1].t - m[0].t : NaN; })()", "min": 5},
+        {"label": "the mumbles stay about one every few words, not per syllable", "js": "window.__A().events.filter(e => e.name === 'mumble').length - ((window.__wc || 0) + 3)", "max": 0}
+      ],
+      "keep": true
+    },
+    {
+      "name": "mute-gain",
+      "query": "behav=nap&ui=0",
+      "actions": [
+        {"js": "window.__A = () => (window.__demo.audio ? window.__demo.audio() : {muted: null, masterGain: null, contextState: null, roomTone: false, events: []}); if (window.__demo.debug.setMuted) window.__demo.debug.setMuted(true);"},
+        {"step": 0.1}, {"step": 0.1}, {"step": 0.1}, {"step": 0.1},
+        {"js": "window.__mMuted = window.__A().muted; window.__gMuted = window.__A().masterGain ?? NaN;"},
+        {"js": "if (window.__demo.debug.setMuted) window.__demo.debug.setMuted(false);"},
+        {"step": 0.1}, {"step": 0.1}, {"step": 0.1}, {"step": 0.1},
+        {"js": "window.__gAudible = window.__A().masterGain ?? NaN;"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the mute state is reported while muted", "js": "window.__mMuted", "truthy": true},
+        {"label": "muting silences the master gain", "js": "window.__gMuted", "max": 0.01},
+        {"label": "unmuting restores the master gain", "js": "window.__gAudible", "min": 0.05},
+        {"label": "the audio state reports unmuted again", "js": "window.__A().muted", "equals": false}
+      ]
+    },
+    {
+      "name": "pointer-start",
+      "actions": [
+        {"js": "window.__A = () => (window.__demo.audio ? window.__demo.audio() : {muted: null, masterGain: null, contextState: null, roomTone: false, events: []});"},
+        {"click": [0.5, 0.5]},
+        {"step": 0.2}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the audio context runs after the first pointer interaction", "js": "window.__A().contextState", "equals": "running"},
+        {"label": "the room tone runs once audio has started", "js": "window.__A().roomTone", "truthy": true}
+      ],
+      "frameTime": true
+    }
+  ]
+}

@@ -19,9 +19,9 @@
 - `ExtrudeGeometry`'s bevel extends beyond the extrusion depth on both
   sides (z runs from -bevelThickness to depth+bevelThickness), so deciding
   which face is "inner" must compare against the mid-plane, not 0/depth.
-- `harness check --draft <file>` also runs every regression view and the
-  default view, not just the draft's own views (useful, but slower than
-  expecting draft-only).
+- `harness check --draft <file>` also runs a sample of the regression views
+  (the last accepted tasks' plus a rotating selection) and the default view,
+  not just the draft's own views; `--all` runs every one.
 - When chaining segments under joints with rest rotations, build each
   segment mesh with the cumulative rest orientation (base at the joint,
   extending +y): baking the bend into the mesh instead leaves gaps at the
