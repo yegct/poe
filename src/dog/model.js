@@ -67,6 +67,9 @@ export function buildPoe(scene, opts = {}) {
     },
     setPose: rig.setPose,
     setJawOpen: face.setJawOpen,
+    // Philosopher mode (t012): the session's dog side (sit, glasses, mouth)
+    // and its automatic trigger live outside; the machine routes and times.
+    phil: opts.philosopher || null,
   });
   behaviours.reset(opts.initialBehavior);
 

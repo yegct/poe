@@ -11,6 +11,10 @@ import { buildLighting } from './lighting.js';
 import { buildFurniture } from './furniture.js';
 import { buildPoe } from './dog/model.js';
 import { createDirector } from './camera/director.js';
+import { parseQuotes, createQuoteBag } from './quotes.js';
+import { createTicker } from './ticker.js';
+import { createPhilosopher } from './philosopher.js';
+import QUOTES_TEXT from './quotes.txt';
 
 const params = new URLSearchParams(window.location.search);
 const harness = params.has('harness');
@@ -43,12 +47,36 @@ const room = buildRoom(scene, renderer);
 const lighting = buildLighting(scene, renderer);
 const furniture = buildFurniture(scene, renderer);
 
+// Philosopher mode (t012): the quotes, the ticker band and the session
+// driver. The hooks into Poe and the director are lazy — a session can start
+// during buildPoe (behav=philosophy), before either exists; the session's
+// scene side effects wait for its first update() instead.
+const quotes = parseQuotes(QUOTES_TEXT);
+const bag = createQuoteBag(quotes);
+const quoteParam = parseInt(params.get('quote'), 10);
+if (quoteParam >= 0) bag.pin(quoteParam);
+const ticker = createTicker(document.body);
+if (params.get('ui') === '0') ticker.setUiHidden(true);
+
+let poe;
+let director;
+
+const philosopher = createPhilosopher({
+  ticker,
+  bag,
+  setGlasses: (on) => poe.setGlasses(on),
+  setMouthShape: (name) => poe.setMouthShape(name),
+  setPose: (name) => poe.setPose(name),
+  setShot: (name) => director.setShot(name),
+});
+
 // Poe's body (t004), standing in the room; the run behaviour (t008) needs
 // the ottoman's centre to lap around, and the nap (t009) the couch spots.
-const poe = buildPoe(scene, {
+poe = buildPoe(scene, {
   ottomanAt: furniture.ottomanAt(),
   napSpots: furniture.napSpots(),
   initialBehavior: params.get('behav') || 'idle',
+  philosopher,
 });
 
 // Static camera presets for checks (cam=sofa, cam=ottoman, cam=body, ...):
@@ -64,11 +92,13 @@ if (camPreset) {
 }
 
 // The directed camera (t011): the drifting wide shot, the glide to the face
-// close-up, the follow shift and the portrait field-of-view adaptation.
-const director = createDirector(camera, {
+// close-up (which frames Poe's head wherever he is), the follow shift and
+// the portrait field-of-view adaptation.
+director = createDirector(camera, {
   wide: { pos: [0, 2.0, 5.5], target: [0, 0.9, 0] },
   face: presets.face,
   getSubject: () => poe.position(),
+  getHead: () => poe.worldOf('head'),
 });
 director.setStatic(!!camPreset);
 
@@ -192,6 +222,13 @@ const demo = {
     return director.info();
   },
 
+  // Philosopher mode (t012): the active quote's session state — whether a
+  // quote plays, its 0-based line in quotes.txt, the word being spoken, the
+  // parsed quote and author, and how many quotes were parsed in total.
+  philosophy() {
+    return philosopher.state();
+  },
+
   debug: {
     // Rewind to the initial state: time 0, RNG re-seeded, scene re-posed.
     restart() {
@@ -234,6 +271,13 @@ const demo = {
     // parameter; anything but "run" eases back out of the run to a stand.
     setBehavior(name) {
       poe.setBehavior(name);
+    },
+
+    // Begin a philosopher session (t012) now, optionally pinning its quote
+    // to line `quoteIndex` of quotes.txt.
+    startPhilosophy(quoteIndex) {
+      if (quoteIndex != null && quoteIndex >= 0) bag.pin(quoteIndex);
+      poe.setBehavior('philosophy');
     },
   },
 };

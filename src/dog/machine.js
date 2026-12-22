@@ -1,8 +1,11 @@
-// The behaviour machine (t009 routing, t010 chooser): routes setBehavior
-// between the activities so they never drive the dog root at once, and on the
-// default load picks the next activity by itself — the chooser. The run
-// (t008) lives in behaviours.js, the nap (t009) in nap.js, the
-// sit-and-scratch and the quiet extras (t010) in scratch.js and extras.js.
+// The behaviour machine (t009 routing, t010 chooser, t012 philosopher):
+// routes setBehavior between the activities so they never drive the dog root
+// at once, and on the default load picks the next activity by itself — the
+// chooser. The run (t008) lives in behaviours.js, the nap (t009) in nap.js,
+// the sit-and-scratch and the quiet extras (t010) in scratch.js and extras.js.
+// Philosopher mode (t012) rides the chooser's pick rhythm: after a few dog
+// behaviours an automatic session may begin (never logged in choices()), and
+// `behav=philosophy` / setBehavior('philosophy') start one directly.
 
 import { mulberry32, SEED } from '../sim.js';
 import { createRunBehaviour } from './behaviours.js';
@@ -58,6 +61,7 @@ export function createBehaviourMachine({
   napSpots,
   setPose,
   setJawOpen,
+  phil,
 }) {
   const run = createRunBehaviour({ group, joints, ears, center, home, setPose });
   const nap = createNapBehaviour({ group, joints, setPose, ...napSpots });
@@ -73,6 +77,8 @@ export function createBehaviourMachine({
   let tIdle = 0; // s stood idle on the default load
   let tIn = 0; // s in the current activity
   let duration = 0; // s the current activity lasts before the next pick
+  let tNow = 0; // latest sim time (update sets it)
+  let sinceSession = 0; // dog picks since the last philosopher session
 
   // Stop whatever runs, then start the named activity.
   function startNow(name) {
@@ -90,6 +96,12 @@ export function createBehaviourMachine({
       run.setBehavior('idle');
       extras.setBehavior('off');
       scratch.setBehavior('scratch');
+    } else if (name === 'philosophy') {
+      // The session itself poses him (sit) and drives the camera, glasses
+      // and mouth from its first update.
+      run.setBehavior('idle');
+      scratch.setBehavior('off');
+      extras.setBehavior('off');
     } else if (EXTRA_NAMES.has(name)) {
       run.setBehavior('idle');
       scratch.setBehavior('off');
@@ -103,9 +115,31 @@ export function createBehaviourMachine({
     }
   }
 
+  // Begin a philosopher session at sim time t.
+  function beginPhilosophy(t) {
+    current = 'philosophy';
+    tIn = 0;
+    startNow('philosophy');
+    if (phil) {
+      sinceSession = 0;
+      phil.start(t);
+    }
+  }
+
   // Adopt an activity: report it from now (its transition starts here) and,
   // if he is napping, wake and climb down before starting it.
   function adopt(name) {
+    if (name === 'philosophy') {
+      if (nap.active()) {
+        current = 'philosophy';
+        tIn = 0;
+        pending = name;
+        nap.leave();
+        return;
+      }
+      beginPhilosophy(tNow);
+      return;
+    }
     current = name;
     tIn = 0;
     if (nap.active()) {
@@ -120,20 +154,30 @@ export function createBehaviourMachine({
 
   function setBehavior(name) {
     name = name || 'idle';
-    auto = false; // an explicit request takes the chooser off duty
+    // An explicit request takes the chooser off duty — except philosophising,
+    // which leaves the show running: after the quote he picks on his own.
+    if (name !== 'philosophy') auto = false;
     adopt(name);
   }
 
-  function pick() {
+  function pick(t) {
+    // An automatic philosopher session may take this pick slot instead of a
+    // dog activity (never logged in choices()).
+    if (phil && auto && !nap.active() && phil.wantsNow(t, sinceSession)) {
+      beginPhilosophy(t);
+      return;
+    }
     const pool = ACTIVITIES.filter((a) => a !== current);
     const name = pool[Math.floor(rng() * pool.length)];
     choices.push(name);
+    sinceSession++;
     adopt(name);
     const [base, jitter] = CHOOSER.durations[name];
     duration = base + rng() * jitter;
   }
 
   function update(t, dt) {
+    tNow = t;
     run.update(t, dt);
     const waking = nap.info().state === 'wake';
     nap.update(t, dt);
@@ -142,32 +186,44 @@ export function createBehaviourMachine({
     if (waking && nap.info().state !== 'wake' && pending) {
       const name = pending;
       pending = null;
-      startNow(name);
+      if (name === 'philosophy') beginPhilosophy(t);
+      else startNow(name);
+    }
+    if (current === 'philosophy') {
+      // The session runs to its end; when it does, he is a dog again and the
+      // chooser picks straight away.
+      if (phil && phil.update(t, dt)) pick(t);
+      return;
     }
     if (!auto || pending) return;
     if (current === 'idle') {
       tIdle += dt;
-      if (tIdle >= idleDelay) pick();
+      if (tIdle >= idleDelay) pick(t);
     } else {
       tIn += dt;
-      if (tIn >= duration) pick();
+      if (tIn >= duration) pick(t);
     }
   }
 
   function reset(initial) {
     rng = mulberry32(CHOOSER.seed);
     current = initial || 'idle';
-    auto = !initial || initial === 'idle';
+    auto = !initial || initial === 'idle' || initial === 'philosophy';
     choices = [];
     pending = null;
     idleDelay = CHOOSER.idleMin + rng() * CHOOSER.idleJitter;
     tIdle = 0;
     tIn = 0;
     duration = 0;
+    sinceSession = 0;
     nap.reset();
     scratch.reset();
     extras.reset();
-    if (initial === 'nap') {
+    if (phil) phil.reset();
+    if (initial === 'philosophy') {
+      run.reset('idle');
+      beginPhilosophy(0); // the session starts with the clock at zero
+    } else if (initial === 'nap') {
       run.reset('idle');
       nap.start(); // from the home spot run.reset() just restored
     } else if (initial && initial !== 'idle' && initial !== 'run') {

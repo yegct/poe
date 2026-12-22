@@ -56,11 +56,39 @@ const DRIFT = {
 // starts shifting, how strongly it chases him, and how fast it eases.
 const FOLLOW = { margin: 0.72, gain: 1.0, tau: 1.4, maxShift: 1.2 };
 
-export function createDirector(camera, { wide, face, getSubject }) {
+export function createDirector(camera, { wide, face, getSubject, getHead }) {
   const widePos = new THREE.Vector3(...wide.pos);
   const wideTgt = new THREE.Vector3(...wide.target);
   const facePos = new THREE.Vector3(...face.pos);
   const faceTgt = new THREE.Vector3(...face.target);
+
+  // The face shot's offset from Poe's head, measured once at build time
+  // (the dog stands at his home spot): the close-up reproduces the preset's
+  // framing there, and follows the head — position and orientation — wherever
+  // a philosopher session or a debug glide finds him, so the face stays
+  // framed front-on in any pose.
+  let faceOffPos = null;
+  let faceOffTgt = null;
+  let faceBaseDist = 0;
+  if (getHead) {
+    const h = getHead();
+    if (h && Number.isFinite(h.x)) {
+      faceOffPos = new THREE.Vector3(
+        face.pos[0] - h.x,
+        face.pos[1] - h.y,
+        face.pos[2] - h.z
+      );
+      faceOffTgt = new THREE.Vector3(
+        face.target[0] - h.x,
+        face.target[1] - h.y,
+        face.target[2] - h.z
+      );
+      faceBaseDist = faceOffPos.length();
+    }
+  }
+  // On screens narrower than they are wide the horizontal field shrinks, so
+  // the face shot pulls back far enough that the head keeps its margins.
+  const FACE_WIDTH_MIN = 0.5; // metres of headroom the close-up must show
 
   let staticMode = false; // a cam= preset was placed: the director stands down
   let initialStatic = false;
@@ -76,6 +104,9 @@ export function createDirector(camera, { wide, face, getSubject }) {
   const up = new THREE.Vector3();
   const ndc = new THREE.Vector3();
   const subjPos = new THREE.Vector3();
+  const _fq = new THREE.Quaternion();
+  const _fe = new THREE.Euler();
+  const _fv = new THREE.Vector3();
   let following = false;
   let tNow = 0;
 
@@ -181,8 +212,24 @@ export function createDirector(camera, { wide, face, getSubject }) {
       if (shot === 'wide') {
         widePose(t);
       } else {
-        posePos.copy(facePos);
-        poseTgt.copy(faceTgt);
+        // The face shot frames the head wherever it is: the preset's offsets
+        // ride the head's orientation, and on narrow screens the position
+        // pulls back so the head keeps its horizontal margins.
+        const h = getHead ? getHead() : null;
+        if (h && faceOffPos && Number.isFinite(h.x)) {
+          _fe.set(h.rx, h.ry, h.rz);
+          _fq.setFromEuler(_fe);
+          _fv.copy(faceOffPos).applyQuaternion(_fq);
+          const dReq = FACE_WIDTH_MIN /
+            (2 * Math.tan(camera.fov * 0.5 * DEG) * Math.max(0.2, camera.aspect));
+          _fv.multiplyScalar(Math.max(1, dReq / faceBaseDist));
+          posePos.set(h.x + _fv.x, h.y + _fv.y, h.z + _fv.z);
+          _fv.copy(faceOffTgt).applyQuaternion(_fq);
+          poseTgt.set(h.x + _fv.x, h.y + _fv.y, h.z + _fv.z);
+        } else {
+          posePos.copy(facePos);
+          poseTgt.copy(faceTgt);
+        }
       }
 
       let pos = posePos;

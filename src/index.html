@@ -17,6 +17,51 @@
     display: block;
     touch-action: none;
   }
+  /* The quote ticker (t012): a soft translucent band along the bottom. The
+     text scales with the viewport so it stays readable on a phone; the band
+     never catches pointer events and never scrolls the page. */
+  #ticker {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4;
+    overflow: hidden;
+    padding: 0.5em 0;
+    background: linear-gradient(
+      to top,
+      rgba(10, 11, 15, 0.72),
+      rgba(10, 11, 15, 0.42)
+    );
+    border-top: 1px solid rgba(233, 227, 213, 0.14);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(16px, 2.6vw, 22px);
+    line-height: 1.35;
+    color: #e9e3d5;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    touch-action: none;
+  }
+  #ticker.off {
+    opacity: 0 !important;
+  }
+  #ticker .track {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    will-change: transform;
+  }
+  #ticker .word.spoken {
+    color: #ffd98f;
+    text-shadow: 0 0 14px rgba(255, 205, 120, 0.45);
+  }
+  #ticker .author {
+    color: #c9c1af;
+    font-style: italic;
+  }
 </style>
 </head>
 <body>

@@ -53,3 +53,11 @@
   `/opt/llm-harness/node_modules/three`; a `module.register()` resolve hook
   mapping `three` to its `build/three.module.js` lets scratch scripts
   unit-test `src/` modules (camera maths, easing) in node without a browser.
+- `harness check --view <names>` writes its screenshots to
+  `scratch/checks/<task>/partial/shots/` and REPLACES that directory on every
+  run; `--all` uses `full/`. To look at several views' shots side by side,
+  run them in one invocation.
+- A DOM element hidden with `opacity: 0` still lays out: `offsetLeft`,
+  `offsetWidth`, `clientWidth` and `getBoundingClientRect()` return real
+  values, so UI can stay invisible in screenshots (a `ui=0`-style flag) while
+  checks still measure its geometry.
