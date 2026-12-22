@@ -1,0 +1,52 @@
+{
+  "views": [
+    {
+      "name": "face-closeup",
+      "query": "cam=face",
+      "actions": [ {"step": 1} ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the muzzle is a modelled part of the face", "js": "(typeof window.__demo.poe.face === 'function' ? window.__demo.poe.face().muzzle : false)", "truthy": true},
+        {"label": "there is a separate nose", "js": "(typeof window.__demo.poe.face === 'function' ? window.__demo.poe.face().nose : false)", "truthy": true},
+        {"label": "the lower lip is its own grey-tinged part", "js": "(typeof window.__demo.poe.face === 'function' ? window.__demo.poe.face().lowerLip : false)", "truthy": true},
+        {"label": "he has two eyes", "js": "(typeof window.__demo.poe.face === 'function' ? window.__demo.poe.face().eyes : -1)", "min": 2},
+        {"label": "the eyes are dark-rimmed and carry highlights", "js": "(typeof window.__demo.poe.face === 'function' ? (window.__demo.poe.face().rims && window.__demo.poe.face().highlights) : false)", "truthy": true},
+        {"label": "the brow and wrinkle ridges are modelled", "js": "(typeof window.__demo.poe.face === 'function' ? window.__demo.poe.face().wrinkles : false)", "truthy": true},
+        {"label": "one rose ear is flopped and the other stands up", "js": "(typeof window.__demo.poe.face === 'function' ? (window.__demo.poe.face().ears.flopped >= 1 && window.__demo.poe.face().ears.up >= 1) : false)", "truthy": true},
+        {"label": "a faint pale stripe runs between the eyes", "js": "(typeof window.__demo.poe.face === 'function' ? window.__demo.poe.face().stripe : false)", "truthy": true},
+        {"label": "whiskers grow from the muzzle", "js": "(typeof window.__demo.poe.face === 'function' ? window.__demo.poe.face().whiskers : -1)", "min": 2},
+        {"label": "lower teeth sit in the relaxed mouth", "js": "(typeof window.__demo.poe.face === 'function' ? window.__demo.poe.face().teeth : -1)", "min": 2},
+        {"label": "the jaw rests closed", "js": "(typeof window.__demo.poe.jaw === 'function' ? window.__demo.poe.jaw().open : 1)", "max": 0.25}
+      ],
+      "regions": [
+        {"label": "the face close-up is drawn, warm and detailed, not a flat blob",
+         "x0": 0.30, "y0": 0.14, "x1": 0.70, "y1": 0.86,
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250],
+         "minTexture": 0.8, "minDiff": [[0, 2, 15]]},
+        {"label": "the face stands out from the dim room around it",
+         "x0": 0.30, "y0": 0.14, "x1": 0.70, "y1": 0.86,
+         "differsFrom": {"x0": 0.86, "y0": 0.04, "x1": 0.98, "y1": 0.18, "by": 20}}
+      ],
+      "keep": true
+    },
+    {
+      "name": "jaw-open",
+      "query": "cam=face",
+      "actions": [
+        {"step": 1},
+        {"js": "window.__demo.debug.setJawOpen && window.__demo.debug.setJawOpen(1)"},
+        {"step": 1}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the jaw node exists", "js": "(typeof window.__demo.poe.jaw === 'function' ? window.__demo.poe.jaw().exists : false)", "truthy": true},
+        {"label": "the jaw opens when asked", "js": "(typeof window.__demo.poe.jaw === 'function' ? window.__demo.poe.jaw().open : 0)", "min": 0.5}
+      ],
+      "regions": [
+        {"label": "the face is still drawn with the jaw open",
+         "x0": 0.30, "y0": 0.14, "x1": 0.70, "y1": 0.86,
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250]}
+      ]
+    }
+  ]
+}

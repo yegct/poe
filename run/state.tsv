@@ -52,3 +52,6 @@
 2026-12-22T04:24:26.067Z	t004	accepted	attempt=1;secs=2251;est=2.5
 2026-12-22T04:29:40.482Z	t004	phase	phase=replan;secs=314;in=27849;out=7789;exit=0;steps=13;tools=20;ctxMax=35031;compactions=0;reasoning=0.75;tps=30.2;longestStep=91;checks=0;ppTps=528;srvTps=30;drafted=7842;accepted=4568
 2026-12-22T04:29:40.503Z	t004	replanned	added=0;dropped=0;notes=
+2026-12-22T04:29:40.783Z	t005	started	est=3;base=dd60bf1e918a0cc420dc5625f8356f37d4025ede;title=Poe's face
+2026-12-22T04:51:17.965Z	t005	phase	phase=plan;secs=1297;in=31181;out=33315;exit=0;steps=22;tools=28;ctxMax=77247;compactions=0;reasoning=0.86;tps=27.1;longestStep=434;checks=4;checkSecs=56;ppTps=487;srvTps=28.4;drafted=36042;accepted=20077
+2026-12-22T04:51:17.983Z	t005	locked	sha256:9f621b7f8fba548930c653bfd1311b2f41f8f8c3bed63bc1547400d0290417a9
