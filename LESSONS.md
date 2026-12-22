@@ -61,3 +61,7 @@
   `offsetWidth`, `clientWidth` and `getBoundingClientRect()` return real
   values, so UI can stay invisible in screenshots (a `ui=0`-style flag) while
   checks still measure its geometry.
+- (machine) In the harness's Chromium an AudioContext created inside a
+  trusted `pointerdown` handler reports `state === "running"` immediately;
+  `ctx.resume()` completes asynchronously, so never gate on the state right
+  after calling resume().

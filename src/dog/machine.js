@@ -62,11 +62,12 @@ export function createBehaviourMachine({
   setPose,
   setJawOpen,
   phil,
+  emit,
 }) {
-  const run = createRunBehaviour({ group, joints, ears, center, home, setPose });
-  const nap = createNapBehaviour({ group, joints, setPose, ...napSpots });
-  const scratch = createScratchBehaviour({ group, joints, setPose });
-  const extras = createExtrasBehaviour({ joints, ears, setPose, setJawOpen });
+  const run = createRunBehaviour({ group, joints, ears, center, home, setPose, emit });
+  const nap = createNapBehaviour({ group, joints, setPose, ...napSpots, emit });
+  const scratch = createScratchBehaviour({ group, joints, setPose, emit });
+  const extras = createExtrasBehaviour({ joints, ears, setPose, setJawOpen, emit });
 
   let rng = mulberry32(CHOOSER.seed);
   let current = 'idle'; // the activity the machine reports
@@ -181,8 +182,8 @@ export function createBehaviourMachine({
     run.update(t, dt);
     const waking = nap.info().state === 'wake';
     nap.update(t, dt);
-    scratch.update(dt);
-    extras.update(dt);
+    scratch.update(t, dt);
+    extras.update(t, dt);
     if (waking && nap.info().state !== 'wake' && pending) {
       const name = pending;
       pending = null;

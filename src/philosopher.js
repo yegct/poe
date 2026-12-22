@@ -42,6 +42,7 @@ export function createPhilosopher({
   setMouthShape,
   setPose,
   setShot,
+  emit,
 }) {
   let session = null;
   let fresh = false; // start's side effects wait for the first update()
@@ -94,6 +95,7 @@ export function createPhilosopher({
       quoteFired: false,
       endAt: 0,
       shape: 'rest',
+      nextMumble: 0, // word index of the next mumble woof
     };
     ticker.begin(q, t + T_QUOTE);
     session.tl = ticker.timeline();
@@ -138,6 +140,15 @@ export function createPhilosopher({
       if (shape !== s.shape) {
         setMouthShape(shape);
         s.shape = shape;
+      }
+      // Quiet mumble woofs ride the word-opening beats: one every few words
+      // (never per syllable), each landing exactly where the mouth opens on
+      // a word — no extra mouth motion.
+      const words = s.quote.words;
+      const starts = s.tl.starts;
+      while (s.nextMumble < words.length && t >= starts[s.nextMumble]) {
+        if (emit) emit('mumble', t);
+        s.nextMumble += 3 + (hashWord(words[s.nextMumble]) % 2);
       }
     }
     if (t >= s.endAt) {

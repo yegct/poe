@@ -58,8 +58,9 @@ function skidPulse(p) {
 // `group` is the dog root the behaviour moves; `joints` and `ears` come from
 // the rig (rig.joints, rig.ears); `setPose` from the rig (the run stands him
 // up first if he was sitting or lying); `center` is the ottoman's world
-// centre and `home` the standing spot the run starts (and reset) from.
-export function createRunBehaviour({ group, joints, ears, center, home, setPose }) {
+// centre and `home` the standing spot the run starts (and reset) from;
+// `emit` (audio.js) logs a paw step as each foot lands.
+export function createRunBehaviour({ group, joints, ears, center, home, setPose, emit }) {
   const cx = center.x;
   const cz = center.z;
 
@@ -77,6 +78,9 @@ export function createRunBehaviour({ group, joints, ears, center, home, setPose 
   let lean = 0; // body roll into the turn (rad)
   let earAng = 0; // current ear-flap offset (rad)
   let skid = 0; // 0..1 front-paw skid amount
+  // The previous frame's per-leg gait phase, to catch each landing (the
+  // phase wrapping past 0); FL/HR share a phase, FR/HL run half a cycle off.
+  const prevPp = { FL: 0, FR: 0.5, HL: 0.5, HR: 0 };
 
   const _qy = new THREE.Quaternion();
   const _qz = new THREE.Quaternion();
@@ -100,6 +104,8 @@ export function createRunBehaviour({ group, joints, ears, center, home, setPose 
     running = true;
     exiting = false;
     mode = 'run';
+    prevPp.FL = prevPp.HR = 0;
+    prevPp.FR = prevPp.HL = 0.5;
   }
 
   function setBehavior(name) {
@@ -188,6 +194,10 @@ export function createRunBehaviour({ group, joints, ears, center, home, setPose 
       const front = name[0] === 'F';
       // Diagonal pairs in phase: FL/HR at `phase`, FR/HL half a cycle off.
       const pp = (phase + (name === 'FL' || name === 'HR' ? 0 : 0.5)) % 1;
+      // A paw step as the foot lands: the gait phase wrapping past 0 (only
+      // once the run has really started, not through the stand-in blend).
+      if (running && blend > 0.25 && prevPp[name] > pp && emit) emit('paw', t);
+      prevPp[name] = pp;
       const hipA = (front ? 0.55 : 0.62) * blend;
       const hip = joints['hip' + name];
       const knee = joints['knee' + name];

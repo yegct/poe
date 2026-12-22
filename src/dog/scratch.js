@@ -29,14 +29,16 @@ export const SCRATCH = {
   shakeAmp: 0.38, // rad of head yaw per shake swing
 };
 
-// `group` is the dog root; `joints` and `setPose` come from the rig.
-export function createScratchBehaviour({ group, joints, setPose }) {
+// `group` is the dog root; `joints` and `setPose` come from the rig; `emit`
+// (audio.js) logs a scratch sound per sweep once the layers have eased in.
+export function createScratchBehaviour({ group, joints, setPose, emit }) {
   let state = 'off'; // off | active
   let t = 0; // s since the scratch started
   let starts = 0; // sessions so far: he alternates which back leg he uses
   let leg = null; // 'L' | 'R', the scratching back leg
   let cycle = 0; // 0..1, the scratch-leg cycle amount
   let shake = 0; // 0..1, the head-shake amount
+  let lastCycle = -1; // sweep index the last sound covered
 
   function start() {
     if (state !== 'off') return;
@@ -63,9 +65,10 @@ export function createScratchBehaviour({ group, joints, setPose }) {
     leg = null;
     cycle = 0;
     shake = 0;
+    lastCycle = -1;
   }
 
-  function update(dt) {
+  function update(tNow, dt) {
     if (state !== 'active') return;
     t += dt;
 
@@ -73,6 +76,12 @@ export function createScratchBehaviour({ group, joints, setPose }) {
     const ramp = smooth01(
       (t - POSES.sit.dur * SCRATCH.rampStart) / SCRATCH.ramp
     );
+    // A scratch sound per sweep, once the layers have eased in.
+    const cyc = Math.floor(t / SCRATCH.cyclePeriod);
+    if (cyc > lastCycle) {
+      if (ramp > 0.1 && emit) emit('scratch', tNow);
+      lastCycle = cyc;
+    }
     const p = (t / SCRATCH.cyclePeriod) % 1;
     const osc = Math.sin(2 * Math.PI * p);
     cycle = 0.5 - 0.5 * Math.cos(2 * Math.PI * p);

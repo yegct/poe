@@ -12,6 +12,7 @@
 
 import * as THREE from 'three';
 import { mulberry32 } from '../sim.js';
+import { NAP_BREATH_PERIOD } from './poses.js';
 
 const smooth01 = (t) => {
   t = Math.min(1, Math.max(0, t));
@@ -38,12 +39,17 @@ export const NAP = {
   poseSeed: 0x4ea9, // seeded jitter of the seat yaw
 };
 
+// Snoring (t013): once per nap breath (the rig's sleeping rhythm,
+// NAP_BREATH_PERIOD), the first coming a beat after he has settled.
+const SNORE_DELAY = 1.2;
+
 const AX_Y = new THREE.Vector3(0, 1, 0);
 const _euler = new THREE.Euler();
 
 // `group` is the dog root the nap moves; `joints` and `setPose` come from
-// the rig; `seat` and `front` are {x, y, z} / {x, z} world spots.
-export function createNapBehaviour({ group, joints, setPose, seat, front }) {
+// the rig; `seat` and `front` are {x, y, z} / {x, z} world spots; `emit`
+// (audio.js) logs the snore sounds as they pass.
+export function createNapBehaviour({ group, joints, setPose, seat, front, emit }) {
   const rng = mulberry32(NAP.poseSeed);
   let state = 'off'; // off | climb | nap | wake
   let tPhase = 0; // s in the current state
@@ -51,6 +57,7 @@ export function createNapBehaviour({ group, joints, setPose, seat, front }) {
   let napPose = 'curl';
   let yawSeat = 0; // the yaw he settles at on the seat
   let from = { x: 0, y: 0, z: 0, yaw: 0 }; // where a wake started
+  let snoreAt = -1; // sim time of the next snore (-1: none due)
 
   const yawOf = () => _euler.setFromQuaternion(group.quaternion).y;
   const setYaw = (y) => group.quaternion.setFromAxisAngle(AX_Y, y);
@@ -111,6 +118,7 @@ export function createNapBehaviour({ group, joints, setPose, seat, front }) {
     };
     tPhase = 0;
     state = 'wake';
+    snoreAt = -1;
     setPose('stand'); // the rig blends up, with its shake-off of sleep
   }
 
@@ -158,12 +166,18 @@ export function createNapBehaviour({ group, joints, setPose, seat, front }) {
         group.position.set(seat.x, seat.y - NAP.sink, seat.z);
         setYaw(yawSeat);
         tuck = 1;
+        snoreAt = t + SNORE_DELAY; // he settles, then the snoring starts
       }
     } else if (state === 'nap') {
       // Held on the seat; the rig's nap breath and twitches play over this.
       group.position.set(seat.x, seat.y - NAP.sink, seat.z);
       setYaw(yawSeat);
       tuck = 1;
+      // A snore per nap breath, on the breathing rhythm.
+      if (snoreAt >= 0 && t >= snoreAt) {
+        if (emit) emit('snore', t);
+        snoreAt = t + NAP_BREATH_PERIOD;
+      }
     } else {
       // wake
       if (tPhase < NAP.rise) {
@@ -196,6 +210,7 @@ export function createNapBehaviour({ group, joints, setPose, seat, front }) {
     state = 'off';
     tPhase = 0;
     posed = false;
+    snoreAt = -1;
   }
 
   return {

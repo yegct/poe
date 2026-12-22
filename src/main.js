@@ -14,10 +14,19 @@ import { createDirector } from './camera/director.js';
 import { parseQuotes, createQuoteBag } from './quotes.js';
 import { createTicker } from './ticker.js';
 import { createPhilosopher } from './philosopher.js';
+import { createAudio } from './audio.js';
 import QUOTES_TEXT from './quotes.txt';
 
 const params = new URLSearchParams(window.location.search);
 const harness = params.has('harness');
+
+// The generated sound (t013): everything synthesised, a master gain for
+// mute. The AudioContext is created and resumed on the first pointer
+// interaction (mouse, touch and pen all fire pointerdown; touchend covers
+// Safari's tap edge) — before that the demo simply runs silent.
+const audio = createAudio();
+window.addEventListener('pointerdown', () => audio.unlock());
+window.addEventListener('touchend', () => audio.unlock());
 
 // --- renderer -----------------------------------------------------------
 
@@ -68,6 +77,7 @@ const philosopher = createPhilosopher({
   setMouthShape: (name) => poe.setMouthShape(name),
   setPose: (name) => poe.setPose(name),
   setShot: (name) => director.setShot(name),
+  emit: (name, t) => audio.emit(name, t),
 });
 
 // Poe's body (t004), standing in the room; the run behaviour (t008) needs
@@ -77,6 +87,7 @@ poe = buildPoe(scene, {
   napSpots: furniture.napSpots(),
   initialBehavior: params.get('behav') || 'idle',
   philosopher,
+  emit: (name, t) => audio.emit(name, t),
 });
 
 // Static camera presets for checks (cam=sofa, cam=ottoman, cam=body, ...):
@@ -229,6 +240,13 @@ const demo = {
     return philosopher.state();
   },
 
+  // The generated sound (t013): mute state, the master gain's value, the
+  // AudioContext's state (null before the first pointer interaction),
+  // whether the room tone runs, and the recent sound events {name, t}.
+  audio() {
+    return audio.state();
+  },
+
   debug: {
     // Rewind to the initial state: time 0, RNG re-seeded, scene re-posed.
     restart() {
@@ -236,6 +254,7 @@ const demo = {
       lastT = 0;
       poe.reset();
       director.reset();
+      audio.reset();
       applySim();
     },
 
@@ -278,6 +297,12 @@ const demo = {
     startPhilosophy(quoteIndex) {
       if (quoteIndex != null && quoteIndex >= 0) bag.pin(quoteIndex);
       poe.setBehavior('philosophy');
+    },
+
+    // Mute/unmute the sound (t013) through the master gain; the mute button
+    // (t015) reuses this.
+    setMuted(on) {
+      audio.setMuted(on);
     },
   },
 };

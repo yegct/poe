@@ -70,6 +70,8 @@ export function buildPoe(scene, opts = {}) {
     // Philosopher mode (t012): the session's dog side (sit, glasses, mouth)
     // and its automatic trigger live outside; the machine routes and times.
     phil: opts.philosopher || null,
+    // Generated sound (t013): the behaviours log their sound events here.
+    emit: opts.emit || null,
   });
   behaviours.reset(opts.initialBehavior);
 

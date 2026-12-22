@@ -25,6 +25,12 @@ export const EXTRAS = {
 
 const YAWN_PEAK = 0.68; // jaw opening at the yawn's peak
 
+// The quiet sound each extra makes (audio.js), and the cycle phase it lands
+// on: the yawn as the jaw opens wide, the huff at the stretch's and tilt's
+// peak, the snort as the sniffing starts.
+const EXTRA_SOUND = { stretch: 'huff', yawn: 'yawn', tilt: 'huff', sniff: 'snort' };
+const EXTRA_AT = { stretch: 0.5, yawn: 0.35, tilt: 0.5, sniff: 0.3 };
+
 // A smooth 0..1..0 pass over one period.
 const cosinePulse = (phase) => 0.5 - 0.5 * Math.cos(2 * Math.PI * clamp01(phase));
 
@@ -40,19 +46,21 @@ const yawnJaw = (phase) =>
   smooth01(phase / 0.3) * (1 - smooth01((phase - 0.5) / 0.5));
 
 // `joints`, `ears` and `setPose` come from the rig; `setJawOpen` from the
-// face.
-export function createExtrasBehaviour({ joints, ears, setPose, setJawOpen }) {
+// face; `emit` (audio.js) logs one quiet sound per extra pass.
+export function createExtrasBehaviour({ joints, ears, setPose, setJawOpen, emit }) {
   let state = 'off'; // off | on
   let name = null; // stretch | yawn | tilt | sniff
   let t = 0; // s into the current cycle
   let passes = 0; // completed cycles (the tilt flips side each one)
   let amount = 0; // 0..1, the current extra's cycle amount
+  let prevPhase = 0; // last frame's cycle phase (for the sound's mark)
 
   function start(n) {
     if (!EXTRAS[n]) return;
     name = n;
     t = 0;
     passes = 0;
+    prevPhase = 0;
     state = 'on';
     setPose('stand'); // the extras happen from a stand, in place
   }
@@ -77,9 +85,10 @@ export function createExtrasBehaviour({ joints, ears, setPose, setJawOpen }) {
     t = 0;
     passes = 0;
     amount = 0;
+    prevPhase = 0;
   }
 
-  function update(dt) {
+  function update(tNow, dt) {
     if (state !== 'on') return;
     const cfg = EXTRAS[name];
     t += dt;
@@ -89,6 +98,10 @@ export function createExtrasBehaviour({ joints, ears, setPose, setJawOpen }) {
       passes++;
     }
     const phase = t / cfg.period;
+    // One quiet sound per pass, as the extra reaches its mark.
+    const mark = EXTRA_AT[name];
+    if (prevPhase < mark && phase >= mark && emit) emit(EXTRA_SOUND[name], tNow);
+    prevPhase = phase;
     amount = t < cfg.period ? amountOf(name, phase) : 0;
     apply(name, amount, phase, t);
   }
