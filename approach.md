@@ -37,12 +37,17 @@ lines:
 - `dog/face.js` + `dog/faceparts.js` — the showpiece face under a `head`
   node (so the rig can pose it): deformed skull with brow/cheek ridges,
   grey-brown muzzle, slate nose with nostril dents, dark-rimmed amber eyes
-  with catchlights, wrinkle ridges as surface-hugging tubes, folded rose
-  ears (one up, one flopped), whiskers, and a `jaw` pivot node carrying the
-  lower jaw, grey-tinged lower lip, lower teeth and tongue.
+  with catchlights, wrinkle creases in the deformation plus half-sunk brow
+  tubes, folded rose ears (one up, one flopped), whiskers, and a `jaw`
+  pivot node carrying the dark mouth floor, grey-tinged lower lip rim and
+  lower teeth. Five named speech shapes (rest, open, wide, round, press:
+  jaw opening plus lip spread/roundness) for philosopher mode's syllable
+  animation.
 - `dog/glasses.js` — thick dark rounded-rectangle frames with silver studs
-  at the hinges, parented to the head so they sit properly; appear/disappear
-  with a small settle wobble (spring on scale/position).
+  at the hinges, temples anchored on the sides of the skull, parented to
+  the head; a seated-fit measurement raycasts three contacts onto the face
+  meshes; appear/disappear with a small settle wobble (spring on
+  scale/position).
 - `dog/rig.js` — an `Object3D` hierarchy (root → hips → spine → chest →
   neck → head → jaw/ears/glasses; four two-segment legs; three-segment tail)
   posed by joint-angle targets. Poses: stand, sit, lie, curled nap, sprawl
@@ -143,9 +148,12 @@ Read-only getters used by probes:
 - `poe.position()` → `{x, y, z}` (t004); `poe.build()`,
   `poe.castsShadow()`, `poe.markings()` (t004: mesh count, shadow flag,
   blaze/bib/paws booleans); `poe.face()` (t005: which face features are
-  modelled, eye/whisker/tooth counts, ear poses); `poe.jaw()` →
+  modelled, eye/whisker/tooth counts, ear poses; t017 adds
+  `speechShapes`); `poe.jaw()` →
   `{exists, open}` (t005); `poe.behavior()` → current activity name;
-  `poe.glasses()` → boolean. t007 adds `poe.pose()` → `{name, blend}`
+  `poe.glasses()` → boolean; `poe.glassesInfo()` (t017:
+  `{parentedToHead, seated, animating}` — the seated fit and whether the
+  settle wobble is still running). t007 adds `poe.pose()` → `{name, blend}`
   (current pose and its transition progress), `poe.rig()` (joint and
   segment counts), `poe.life()` (latest breathing, tail, idle and twitch
   values) and `poe.worldOf(name)` (world position and orientation of a
@@ -161,6 +169,9 @@ Debug setters, for `js` actions in checks (never by probes):
   chosen quote.
 - `debug.setJawOpen(x)` (t005) — jaw target opening 0..1; `step()` blends
   the jaw pivot towards it.
+- `debug.setMouthShape(name)` (t017) — set one of the five speech shapes
+  (rest, open, wide, round, press); blends the jaw and lip shaping towards
+  it.
 - `debug.setPose(name)` (t007) — begin an eased transition to stand, sit,
   lie, curl or sprawl.
 - `debug.setMuted(bool)`.
