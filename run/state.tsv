@@ -134,3 +134,6 @@
 2026-12-22T16:10:05.709Z	t009	phase	phase=implement-1;secs=3770;in=88118;out=97102;exit=0;steps=92;tools=105;ctxMax=178503;compactions=0;reasoning=0.84;tps=27.5;longestStep=570;firstEdit=1171;checks=18;checkSecs=25;ppTps=430;srvTps=28.4;drafted=106248;accepted=60989
 2026-12-22T16:10:33.052Z	t009	check	kind=verify;secs=27;views=20;code=0
 2026-12-22T16:10:33.052Z	t009	attempt-ended	n=1;result=pass;secs=3770;banked=0;out=scratch/checks/t009/verify-1
+2026-12-22T16:14:08.619Z	t009	phase	phase=verdict-1;secs=214;in=14002;out=5444;exit=0;steps=5;tools=6;ctxMax=19329;compactions=0;reasoning=0.8;tps=29.5;longestStep=110;checks=0;ppTps=534;srvTps=29.5;drafted=3909;accepted=2114
+2026-12-22T16:14:08.620Z	t009	verdict	n=1;result=accept
+2026-12-22T16:14:09.601Z	t009	accepted	attempt=1;secs=3770;est=2

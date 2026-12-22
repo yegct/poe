@@ -1,17 +1,5 @@
 # Worklist
 
-## t009: Napping on the couch
-
-Estimate: 2 h
-Depends on: t007, t016
-
-The nap behaviour: Poe climbs onto the couch and settles into a curled or
-sprawled pose, snores contentedly with a slow deep-breathing rhythm, and
-his ribs rise and fall; paws and ears twitch now and then. He can wake and
-climb down with a natural transition. Done: a probe shows behaviour
-"nap" with Poe positioned on the couch seat and a breathing amplitude
-changing over time; a view shows him lying on the couch.
-
 ## t010: Scratching, quiet extras, and activity choice
 
 Estimate: 2.5 h
