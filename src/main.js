@@ -125,6 +125,8 @@ const demo = {
     markings: () => poe.markings(),
     face: () => poe.face(),
     jaw: () => poe.jaw(),
+    glasses: () => poe.glasses(),
+    glassesInfo: () => poe.glassesInfo(),
   },
 
   // The room shell: floor, walls, rug (t002).
@@ -163,6 +165,11 @@ const demo = {
     // the jaw towards it (t005).
     setJawOpen(x) {
       poe.setJawOpen(x);
+    },
+
+    // Start the glasses' appear (true) or disappear (false) animation (t006).
+    setGlasses(on) {
+      poe.setGlasses(on);
     },
   },
 };

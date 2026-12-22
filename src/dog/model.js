@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { buildFace } from './face.js';
+import { buildGlasses } from './glasses.js';
 
 // --- small helpers ---------------------------------------------------------
 
@@ -109,6 +110,11 @@ export function buildPoe(scene) {
   // The face (t005): skull, muzzle, nose, eyes, ears, whiskers and the
   // jaw pivot, all under a head node so a rig can pose it later.
   const face = buildFace(group, coatMat, POE_POS);
+
+  // The philosopher glasses (t006): hang under the head node so they sit on
+  // the muzzle and follow the head; off until something asks for them.
+  const glasses = buildGlasses();
+  face.headNode.add(glasses.group);
 
   // Tail: thin, tapering to a point, hanging down and back with a curve.
   const tailGeo = new THREE.CylinderGeometry(0.006, 0.032, 0.5, 10, 8);
@@ -287,8 +293,14 @@ export function buildPoe(scene) {
       face.setJawOpen(x);
     },
 
+    // The glasses (t006): on/off state, info for checks, and the toggle.
+    glasses: () => glasses.on(),
+    glassesInfo: () => glasses.info(),
+    setGlasses: (on) => glasses.setGlasses(on),
+
     update(dt) {
       face.updateJaw(dt);
+      glasses.update(dt);
     },
   };
 }
