@@ -287,9 +287,15 @@ export function buildFace(group, coatMat, poePos) {
   return {
     headNode,
     jawPivot,
+    ears: { up: upEar, flop: flopEar },
     face,
     updateJaw,
     setJawOpen,
+    resetJaw() {
+      jawTarget = 0;
+      jawOpen = 0;
+      jawPivot.rotation.x = 0;
+    },
     jaw: () => ({ exists: !!jawPivot, open: jawOpen }),
 
     // Static camera preset: close, slightly three-quarter front of the

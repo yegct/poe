@@ -22,3 +22,10 @@
 - `harness check --draft <file>` also runs every regression view and the
   default view, not just the draft's own views (useful, but slower than
   expecting draft-only).
+- When chaining segments under joints with rest rotations, build each
+  segment mesh with the cumulative rest orientation (base at the joint,
+  extending +y): baking the bend into the mesh instead leaves gaps at the
+  joints once the joints rotate.
+- A limb mesh centred under a joint (hanging below the knee) detaches from
+  the body mass when the hip pitches: only geometry spanning joint-to-
+  joint (hip to knee) stays joined in a posed fold.

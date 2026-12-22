@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { buildFace } from './face.js';
 import { buildGlasses } from './glasses.js';
+import { buildRig } from './rig.js';
 
 // --- small helpers ---------------------------------------------------------
 
@@ -54,19 +55,6 @@ function deformTorso(geo) {
   geo.computeVertexNormals();
 }
 
-// Straight cylinder -> tail: thin at the tip, curving further down towards
-// it (local -z bends the tip down-back once the mesh is rotated).
-function bendTail(geo, height, curve) {
-  const pos = geo.attributes.position;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    const t = clamp01((v.y + height / 2) / height); // 0 at base, 1 at tip
-    pos.setXYZ(i, v.x, v.y, v.z - curve * t * t);
-  }
-  geo.computeVertexNormals();
-}
-
 // --- build -------------------------------------------------------------------
 
 export function buildPoe(scene) {
@@ -96,16 +84,14 @@ export function buildPoe(scene) {
   // Torso: deep chest, tucked waist, rounded rump.
   const torsoGeo = new THREE.SphereGeometry(1, 40, 28);
   deformTorso(torsoGeo);
-  part(torsoGeo, coatMat, 'torso', [0, 0.47, 0]);
+  const torso = part(torsoGeo, coatMat, 'torso', [0, 0.47, 0]);
 
-  // Neck: muscular, rising from the chest to the head.
-  part(
-    new THREE.CylinderGeometry(0.07, 0.105, 0.26, 20),
-    coatMat,
-    'neck',
-    [0, 0.69, 0.33],
-    [0.785, 0, 0]
-  );
+  // Neck: muscular, rising from the chest to the head. The cylinder runs
+  // deep into the chest (extra length below, shifted up) so posed necks
+  // never open a gap at the shoulders.
+  const neckGeo = new THREE.CylinderGeometry(0.07, 0.105, 0.34, 20);
+  neckGeo.translate(0, -0.04, 0); // top stays put, base runs into the chest
+  const neck = part(neckGeo, coatMat, 'neck', [0, 0.69, 0.33], [0.785, 0, 0]);
 
   // The face (t005): skull, muzzle, nose, eyes, ears, whiskers and the
   // jaw pivot, all under a head node so a rig can pose it later.
@@ -116,41 +102,107 @@ export function buildPoe(scene) {
   const glasses = buildGlasses();
   face.headNode.add(glasses.group);
 
-  // Tail: thin, tapering to a point, hanging down and back with a curve.
-  const tailGeo = new THREE.CylinderGeometry(0.006, 0.032, 0.5, 10, 8);
-  bendTail(tailGeo, 0.5, 0.14);
-  part(tailGeo, coatMat, 'tail', [0, 0.44, -0.52], [-2.05, 0, 0]);
+  // Tail: three chained segments, thin and tapering to a point, hanging
+  // down and back with a curve. Each segment's rest orientation matches
+  // its tail joint's rest rotation (rig.js), so the chain stays joined at
+  // rest and the joints can bend it further.
+  const tailSegs = [];
+  {
+    const base = new THREE.Vector3(0, 0.545, -0.3);
+    const lens = [0.19, 0.17, 0.14];
+    const radii = [
+      [0.03, 0.021],
+      [0.021, 0.013],
+      [0.013, 0.004],
+    ];
+    const bends = [-2.05, -0.3, -0.35]; // per-joint rest bend, radians
+    let acc = 0;
+    for (let i = 0; i < 3; i++) {
+      acc += bends[i];
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(acc, 0, 0));
+      const geo = new THREE.CylinderGeometry(
+        radii[i][1],
+        radii[i][0],
+        lens[i],
+        10,
+        6
+      );
+      geo.translate(0, lens[i] / 2, 0); // base at the origin, extends +y
+      tailSegs.push(
+        part(geo, coatMat, 'tail', [base.x, base.y, base.z], [acc, 0, 0])
+      );
+      base.add(new THREE.Vector3(0, lens[i], 0).applyQuaternion(q));
+    }
+  }
 
   // Legs: shoulder/thigh mass, tapered lower leg, paw. Front legs nearly
-  // straight under the chest; hind legs angled from the rump.
+  // straight under the chest; hind legs angled from the rump. The rig puts
+  // each leg's upper mass under a hip joint and the lower leg + paw under
+  // a knee joint.
   const pawGeoF = new THREE.SphereGeometry(1, 16, 12);
   pawGeoF.scale(0.055, 0.04, 0.075);
   const pawGeoH = new THREE.SphereGeometry(1, 16, 12);
   pawGeoH.scale(0.05, 0.038, 0.07);
+  const legParts = { FL: {}, FR: {}, HL: {}, HR: {} };
   for (const sx of [-1, 1]) {
+    const side = sx > 0 ? 'L' : 'R';
+
     const shoulderGeo = new THREE.SphereGeometry(1, 16, 12);
     shoulderGeo.scale(0.075, 0.1, 0.085);
-    part(shoulderGeo, coatMat, 'legFront', [sx * 0.15, 0.4, 0.26]);
-    part(
+    const fUpper = part(shoulderGeo, coatMat, 'legFront', [sx * 0.15, 0.4, 0.26]);
+    const fShank = part(
       new THREE.CylinderGeometry(0.042, 0.05, 0.3, 12),
       coatMat,
       'legFront',
       [sx * 0.15, 0.22, 0.27]
     );
-    part(pawGeoF, coatMat, 'legFront', [sx * 0.15, 0.045, 0.3]);
+    const fPaw = part(pawGeoF, coatMat, 'legFront', [sx * 0.15, 0.045, 0.3]);
+    legParts['F' + side] = { upper: fUpper, shank: fShank, paw: fPaw };
 
     const thighGeo = new THREE.SphereGeometry(1, 16, 14);
     thighGeo.scale(0.09, 0.13, 0.12);
-    part(thighGeo, coatMat, 'legHind', [sx * 0.165, 0.38, -0.26]);
-    part(
+    const hUpper = part(thighGeo, coatMat, 'legHind', [sx * 0.165, 0.38, -0.26]);
+    // Tapered thigh cylinder from the hip mass down to the knee joint: at
+    // rest it hides inside the hip sphere and the shank's top, but posed
+    // hips keep the folded hind leg joined to the rump.
+    const hThighGeo = new THREE.CylinderGeometry(0.05, 0.062, 0.22, 12);
+    hThighGeo.translate(0, 0.11, 0);
+    const hThigh = part(
+      hThighGeo,
+      coatMat,
+      'legHind',
+      [sx * 0.165, 0.38, -0.26],
+      [Math.PI + 0.14, 0, 0]
+    );
+    const hShank = part(
       new THREE.CylinderGeometry(0.035, 0.045, 0.26, 12),
       coatMat,
       'legHind',
       [sx * 0.165, 0.16, -0.3],
       [0.15, 0, 0]
     );
-    part(pawGeoH, coatMat, 'legHind', [sx * 0.165, 0.042, -0.26]);
+    const hPaw = part(pawGeoH, coatMat, 'legHind', [sx * 0.165, 0.042, -0.26]);
+    legParts['H' + side] = {
+      upper: hUpper,
+      thigh: hThigh,
+      shank: hShank,
+      paw: hPaw,
+    };
   }
+
+  // --- rig (t007) ------------------------------------------------------------------
+  // Pose the body through a joint hierarchy: re-parent the meshes built
+  // above (and the face's head node) under posed nodes, before the marking
+  // pass, which reads world matrices and so is unaffected at rest.
+  const rig = buildRig(group, {
+    torso,
+    neck,
+    tail: tailSegs,
+    legs: legParts,
+    headNode: face.headNode,
+    jawPivot: face.jawPivot,
+    ears: face.ears,
+  });
 
   // --- vertex-colour markings -------------------------------------------------
   // Painted in the dog's local space from each vertex's position relative
@@ -256,6 +308,12 @@ export function buildPoe(scene) {
         pos: [POE_POS.x + 1.42, 1.25, POE_POS.z + 0.92],
         target: [POE_POS.x - 0.03, 0.3, POE_POS.z - 0.03],
       },
+      // Side view for tuning pose silhouettes (not part of the directed
+      // camera; checks never use it).
+      side: {
+        pos: [POE_POS.x + 2.0, 0.5, POE_POS.z + 0.1],
+        target: [POE_POS.x, 0.32, POE_POS.z],
+      },
     },
 
     position() {
@@ -298,9 +356,22 @@ export function buildPoe(scene) {
     glassesInfo: () => glasses.info(),
     setGlasses: (on) => glasses.setGlasses(on),
 
-    update(dt) {
+    // The rig (t007): current pose, joint hierarchy, procedural life
+    // layers, and the pose transition setter.
+    pose: () => rig.pose(),
+    rigInfo: () => rig.rigInfo(),
+    life: () => rig.life(),
+    setPose: (name) => rig.setPose(name),
+    worldOf: (name) => rig.worldOf(name),
+    reset() {
+      rig.reset();
+      face.resetJaw();
+    },
+
+    update(t, dt) {
       face.updateJaw(dt);
       glasses.update(dt);
+      rig.update(t);
     },
   };
 }

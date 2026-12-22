@@ -79,3 +79,7 @@
 2026-12-22T07:08:28.086Z	t007	started	est=2.5;base=3f4f35f8ecabbc0ed067179fa7c718d3c02ed9c3;title=Rig and poses
 2026-12-22T07:29:18.747Z	t007	phase	phase=plan;secs=1251;in=41347;out=31975;exit=0;steps=17;tools=21;ctxMax=67662;compactions=0;reasoning=0.86;tps=27.4;longestStep=605;checks=2;checkSecs=33;ppTps=512;srvTps=28.3;drafted=32685;accepted=17670
 2026-12-22T07:29:18.766Z	t007	locked	sha256:54ff2856c91f5fcd409270f8546543a3d62d6ce45c025126add904e3f73309d4
+2026-12-22T07:29:19.018Z	t007	attempt	n=1;base=f6206ab9d3ebca0ffb3872a005abfb7c0e86314c
+2026-12-22T09:42:54.761Z	t007	phase	phase=implement-1;secs=8016;in=146273;out=198080;exit=0;steps=131;tools=146;ctxMax=253313;compactions=1;reasoning=0.86;tps=26;longestStep=858;firstEdit=2127;checks=16;checkSecs=119;ppTps=504;srvTps=26.8;drafted=213726;accepted=130928
+2026-12-22T09:43:19.945Z	t007	check	kind=verify;secs=25;views=17;code=0
+2026-12-22T09:43:19.945Z	t007	attempt-ended	n=1;result=pass;secs=8016;banked=0;out=scratch/checks/t007/verify-1

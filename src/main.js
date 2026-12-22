@@ -59,7 +59,7 @@ function applySim() {
   const dt = Math.max(0, t - lastT);
   lastT = t;
   lighting.update(t);
-  poe.update(dt);
+  poe.update(t, dt);
 }
 
 // --- simulation clock ---------------------------------------------------
@@ -116,8 +116,8 @@ const demo = {
     return poe.position();
   },
 
-  // Poe himself (t004 body, t005 face): position, build, shadows, coat
-  // markings, modelled face features and the jaw state.
+  // Poe himself (t004 body, t005 face, t007 rig): position, build, shadows,
+  // coat markings, modelled face features, jaw state, pose and life layers.
   poe: {
     position: () => poe.position(),
     build: () => poe.build(),
@@ -127,6 +127,10 @@ const demo = {
     jaw: () => poe.jaw(),
     glasses: () => poe.glasses(),
     glassesInfo: () => poe.glassesInfo(),
+    pose: () => poe.pose(),
+    rig: () => poe.rigInfo(),
+    life: () => poe.life(),
+    worldOf: (name) => poe.worldOf(name),
   },
 
   // The room shell: floor, walls, rug (t002).
@@ -158,6 +162,7 @@ const demo = {
     restart() {
       clock.reset();
       lastT = 0;
+      poe.reset();
       applySim();
     },
 
@@ -170,6 +175,12 @@ const demo = {
     // Start the glasses' appear (true) or disappear (false) animation (t006).
     setGlasses(on) {
       poe.setGlasses(on);
+    },
+
+    // Begin an eased transition to the named pose (t007): stand, sit, lie,
+    // curl or sprawl. pose().name becomes the target at once.
+    setPose(name) {
+      poe.setPose(name);
     },
   },
 };
