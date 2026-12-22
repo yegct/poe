@@ -37,3 +37,5 @@
 2026-12-22T03:12:08.399Z	t003	phase	phase=verdict-1;secs=346;in=17611;out=9015;exit=0;steps=6;tools=10;ctxMax=26512;compactions=0;reasoning=0.86;tps=29.3;longestStep=163;checks=0;ppTps=510;srvTps=29.3;drafted=6468;accepted=3691
 2026-12-22T03:12:08.400Z	t003	verdict	n=1;result=accept
 2026-12-22T03:12:09.946Z	t003	accepted	attempt=1;secs=3075;est=2
+2026-12-22T03:14:57.162Z	t003	phase	phase=replan;secs=166;in=25144;out=3642;exit=0;steps=9;tools=16;ctxMax=28371;compactions=0;reasoning=0.65;tps=31.1;longestStep=41;checks=0;ppTps=541;srvTps=30.5;drafted=3150;accepted=1873
+2026-12-22T03:14:57.180Z	t003	replanned	added=0;dropped=0;notes=

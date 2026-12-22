@@ -15,10 +15,13 @@ lines:
 - `sim.js` — the shared clock and helpers: seeded PRNG (mulberry32, fixed
   seed) so behaviour choice and twitch timing are reproducible under
   `step()`, easing functions, small tween helper.
-- `room.js` — floor, walls, rug, couch with cushions and throw, ottoman,
-  small props (side table, book, mug, dog ball), all from
-  primitives/`RoundedBoxGeometry`/`LatheGeometry` with procedural canvas
-  textures (colour maps get `colorSpace = SRGBColorSpace`).
+- `room.js` — the room shell: floor, walls, rug, from primitives with
+  procedural canvas textures (colour maps get `colorSpace = SRGBColorSpace`).
+- `furniture.js` — couch with cushions and throw, ottoman, small props
+  (side table, book, mug, dog ball), from primitives/`RoundedBoxGeometry`/
+  `LatheGeometry` with procedural plain-weave canvas textures, UVs
+  box-projected by world size; also the static `cam=sofa` / `cam=ottoman`
+  camera presets, which the directed camera (t011) later builds on.
 - `lighting.js` — evening look: low hemisphere fill, warm lamp point lights
   (one shadow-casting key light, `PCFShadowMap`, 1024 maps), a TV glow light
   off-screen whose colour and intensity drift slowly (the screen itself is
@@ -128,6 +131,8 @@ All optional; the default view has no parameters beyond `harness=1`.
 Read-only getters used by probes:
 
 - `camera()` → `{x, y, z}`.
+- `furniture()` → counts and state of the furniture pieces (couch, cushions,
+  throw, ottoman, side table, book, mug, ball) and their fabric/shadow flags.
 - `poe.position()` → `{x, y, z}`; `poe.behavior()` → current activity name;
   `poe.glasses()` → boolean.
 - `philosophy()` → `{active, quoteIndex, wordIndex, wordCount, author,
