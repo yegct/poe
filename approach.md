@@ -145,6 +145,9 @@ All optional; the default view has no parameters beyond `harness=1`.
 Read-only getters used by probes:
 
 - `camera()` → `{x, y, z}`.
+- `cameraInfo()` (t011) → `{shot, fov, following}`: the director's current
+  shot name (`"wide"` or `"face"`), the camera's vertical fov in degrees, and
+  whether the follow shift is easing Poe back into frame.
 - `furniture()` → counts and state of the furniture pieces (couch, cushions,
   throw, ottoman, side table, book, mug, ball) and their fabric/shadow flags.
 - `poe.position()` → `{x, y, z}` (t004); `poe.build()`,
@@ -179,7 +182,11 @@ Debug setters, for `js` actions in checks (never by probes):
 - `debug.setPose(name)` (t007) — begin an eased transition to stand, sit,
   lie, curl or sprawl.
 - `debug.setMuted(bool)`.
-- `debug.restart()` (t010) — rewind the behaviour machine and its pick RNG.
+- `debug.cameraShot(name)` (t011) — begin a smooth glide to the named shot
+  (`"face"` or `"wide"`); completes in ~2 s. Philosopher mode (t012) uses the
+  face glide to move in for the quote and the wide glide to pull back.
+- `debug.restart()` (t010) — rewind the behaviour machine and its pick RNG;
+  also resets the camera director to the wide shot.
 
 ## Key technical choices
 
