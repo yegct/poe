@@ -76,3 +76,6 @@
 2026-12-22T07:06:50.342Z	t006	accepted	attempt=1;secs=1296;est=1.5
 2026-12-22T07:08:27.847Z	t006	phase	phase=replan;secs=97;in=24291;out=1559;exit=0;steps=6;tools=9;ctxMax=25578;compactions=0;reasoning=0.57;tps=31;longestStep=20;checks=0;ppTps=550;srvTps=30.7;drafted=1338;accepted=841
 2026-12-22T07:08:27.873Z	t006	replanned	added=0;dropped=0;notes=
+2026-12-22T07:08:28.086Z	t007	started	est=2.5;base=3f4f35f8ecabbc0ed067179fa7c718d3c02ed9c3;title=Rig and poses
+2026-12-22T07:29:18.747Z	t007	phase	phase=plan;secs=1251;in=41347;out=31975;exit=0;steps=17;tools=21;ctxMax=67662;compactions=0;reasoning=0.86;tps=27.4;longestStep=605;checks=2;checkSecs=33;ppTps=512;srvTps=28.3;drafted=32685;accepted=17670
+2026-12-22T07:29:18.766Z	t007	locked	sha256:54ff2856c91f5fcd409270f8546543a3d62d6ce45c025126add904e3f73309d4

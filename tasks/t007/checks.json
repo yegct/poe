@@ -1,0 +1,147 @@
+{
+  "views": [
+    {
+      "name": "pose-stand",
+      "query": "cam=body",
+      "actions": [ {"step": 1} ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "his default pose is stand", "js": "(window.__demo.poe.pose ? window.__demo.poe.pose().name : 'none')", "equals": "stand"},
+        {"label": "he is posed by a joint hierarchy: four two-segment legs, a three-segment tail, spine, chest, neck, head, jaw and ears",
+         "js": "(() => { const r = window.__demo.poe.rig && window.__demo.poe.rig(); return !!(r && r.legs === 4 && r.legSegments === 2 && r.tailSegments === 3 && r.spine && r.chest && r.neck && r.head && r.jaw && r.ears); })()",
+         "truthy": true}
+      ],
+      "regions": [
+        {"label": "the standing dog is drawn, not blank",
+         "x0": 0.36, "y0": 0.34, "x1": 0.64, "y1": 0.58,
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250]}
+      ]
+    },
+    {
+      "name": "pose-sit",
+      "query": "cam=body",
+      "actions": [
+        {"step": 1},
+        {"js": "window.__demo.debug.setPose && window.__demo.debug.setPose('sit')"},
+        {"step": 6}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the pose report says sit", "js": "(window.__demo.poe.pose ? window.__demo.poe.pose().name : 'none')", "equals": "sit"},
+        {"label": "the sit transition has settled", "js": "(window.__demo.poe.pose ? window.__demo.poe.pose().blend : 0)", "min": 0.99}
+      ],
+      "regions": [
+        {"label": "the sitting dog is drawn, not blank",
+         "x0": 0.28, "y0": 0.28, "x1": 0.68, "y1": 0.70,
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250]}
+      ],
+      "keep": true
+    },
+    {
+      "name": "pose-lie",
+      "query": "cam=body",
+      "actions": [
+        {"step": 1},
+        {"js": "window.__demo.debug.setPose && window.__demo.debug.setPose('lie')"},
+        {"step": 6}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the pose report says lie", "js": "(window.__demo.poe.pose ? window.__demo.poe.pose().name : 'none')", "equals": "lie"},
+        {"label": "the lie transition has settled", "js": "(window.__demo.poe.pose ? window.__demo.poe.pose().blend : 0)", "min": 0.99}
+      ],
+      "regions": [
+        {"label": "the lying dog is drawn, not blank",
+         "x0": 0.28, "y0": 0.28, "x1": 0.68, "y1": 0.70,
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250]}
+      ],
+      "keep": true
+    },
+    {
+      "name": "pose-curl",
+      "query": "cam=body",
+      "actions": [
+        {"step": 1},
+        {"js": "window.__demo.debug.setPose && window.__demo.debug.setPose('curl')"},
+        {"step": 6}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the curled nap pose is reported", "js": "(window.__demo.poe.pose ? window.__demo.poe.pose().name : 'none')", "equals": "curl"}
+      ]
+    },
+    {
+      "name": "pose-sprawl",
+      "query": "cam=body",
+      "actions": [
+        {"step": 1},
+        {"js": "window.__demo.debug.setPose && window.__demo.debug.setPose('sprawl')"},
+        {"step": 6}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the sprawl nap pose is reported", "js": "(window.__demo.poe.pose ? window.__demo.poe.pose().name : 'none')", "equals": "sprawl"}
+      ]
+    },
+    {
+      "name": "pose-transition",
+      "query": "cam=body",
+      "actions": [
+        {"step": 1},
+        {"js": "window.__demo.debug.setPose && window.__demo.debug.setPose('sit')"},
+        {"step": 0.2},
+        {"js": "window.__b1 = window.__demo.poe.pose ? window.__demo.poe.pose().blend : undefined"},
+        {"step": 0.2},
+        {"js": "window.__b2 = window.__demo.poe.pose ? window.__demo.poe.pose().blend : undefined"},
+        {"step": 6},
+        {"js": "window.__r1 = window.__demo.poe.life ? window.__demo.poe.life().tail : undefined"},
+        {"js": "window.__demo.debug.restart()"},
+        {"step": 1},
+        {"js": "window.__demo.debug.setPose && window.__demo.debug.setPose('sit')"},
+        {"step": 0.2},
+        {"step": 0.2},
+        {"step": 6},
+        {"js": "window.__r2 = window.__demo.poe.life ? window.__demo.poe.life().tail : undefined"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the transition eases over simulated time instead of snapping",
+         "js": "(window.__b1 !== undefined && window.__b2 !== undefined && window.__b1 < 0.995 && window.__b2 > window.__b1)",
+         "truthy": true},
+        {"label": "the transition completes", "js": "(window.__demo.poe.pose ? window.__demo.poe.pose().blend : 0)", "min": 0.999},
+        {"label": "the same step sequence reproduces the same state",
+         "js": "(window.__r1 !== undefined && window.__r2 !== undefined && Math.abs(window.__r1 - window.__r2) < 1e-9)",
+         "truthy": true}
+      ]
+    },
+    {
+      "name": "pose-life",
+      "query": "cam=body",
+      "actions": [
+        {"step": 1},
+        {"js": "window.__l1 = window.__demo.poe.life ? window.__demo.poe.life() : undefined"},
+        {"step": 0.9},
+        {"js": "window.__l2 = window.__demo.poe.life ? window.__demo.poe.life() : undefined"},
+        {"step": 1.1},
+        {"js": "window.__l3 = window.__demo.poe.life ? window.__demo.poe.life() : undefined"},
+        {"step": 30}, {"step": 30}, {"step": 30}, {"step": 30},
+        {"step": 30}, {"step": 30}, {"step": 30}, {"step": 30}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the ribs breathe over simulated time",
+         "js": "(window.__l1 && window.__l2 && window.__l3 && (window.__l2.breathing !== window.__l1.breathing || window.__l3.breathing !== window.__l2.breathing))",
+         "truthy": true},
+        {"label": "the tail moves over simulated time",
+         "js": "(window.__l1 && window.__l2 && window.__l3 && (window.__l2.tail !== window.__l1.tail || window.__l3.tail !== window.__l2.tail))",
+         "truthy": true},
+        {"label": "the idle head moves over simulated time",
+         "js": "(window.__l1 && window.__l2 && window.__l3 && (window.__l2.head !== window.__l1.head || window.__l3.head !== window.__l2.head))",
+         "truthy": true},
+        {"label": "ear and paw twitches happen over a long simulated run",
+         "js": "(window.__demo.poe.life ? window.__demo.poe.life().twitches : 0)",
+         "min": 1}
+      ]
+    }
+  ]
+}
