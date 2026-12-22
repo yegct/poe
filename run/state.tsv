@@ -115,3 +115,6 @@
 2026-12-22T12:50:54.642Z	t016	accepted	attempt=1;secs=3416;est=3
 2026-12-22T12:53:44.084Z	t016	phase	phase=replan;secs=168;in=23012;out=3648;exit=0;steps=10;tools=13;ctxMax=26183;compactions=0;reasoning=0.74;tps=29.7;longestStep=52;checks=0;ppTps=540;srvTps=29.1;drafted=3255;accepted=1821
 2026-12-22T12:53:44.113Z	t016	replanned	added=0;dropped=0;notes=
+2026-12-22T12:53:44.328Z	t017	started	est=3;base=2c6eba8a840a6adcabf8a45d56b5282090903d84;title=Face showpiece overhaul
+2026-12-22T13:18:03.903Z	t017	phase	phase=plan;secs=1460;in=31596;out=38137;exit=0;steps=26;tools=34;ctxMax=82977;compactions=0;reasoning=0.82;tps=27.6;longestStep=401;checks=4;checkSecs=97;ppTps=458;srvTps=29.7;drafted=40293;accepted=23975
+2026-12-22T13:18:03.921Z	t017	locked	sha256:6bfcc68a37fc69b6ebf8e9f58995d57b3f23dd8790afa4d8711f901784ea80fc
