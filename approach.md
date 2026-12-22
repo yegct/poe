@@ -1,0 +1,243 @@
+# Approach
+
+Technical plan for the Poe demo, per `DESIGN.md`. Single page, three.js r187,
+WebGLRenderer only, nothing loaded from the network; every asset (geometry,
+textures, sounds, quotes) is generated in code or is a small file in `src/`.
+
+## Architecture
+
+`src/main.js` is the entry point. Modules live next to it, each under ~400
+lines:
+
+- `main.js` — renderer, scene, camera, resize, the animation loop, URL
+  parameter parsing, and the test contract (`window.__demo`). A central
+  simulation clock: `step(dt)` advances it; all systems update from it.
+- `sim.js` — the shared clock and helpers: seeded PRNG (mulberry32, fixed
+  seed) so behaviour choice and twitch timing are reproducible under
+  `step()`, easing functions, small tween helper.
+- `room.js` — floor, walls, rug, couch with cushions and throw, ottoman,
+  small props (side table, book, mug, dog ball), all from
+  primitives/`RoundedBoxGeometry`/`LatheGeometry` with procedural canvas
+  textures (colour maps get `colorSpace = SRGBColorSpace`).
+- `lighting.js` — evening look: low hemisphere fill, warm lamp point lights
+  (one shadow-casting key light, `PCFShadowMap`, 1024 maps), a TV glow light
+  off-screen whose colour and intensity drift slowly (the screen itself is
+  never in view), `ACESFilmicToneMapping`, a modest environment
+  (`RoomEnvironment` + `PMREMGenerator`) so the glasses' metal studs read.
+  No fog (interior); background colour set to the room's dark base.
+- `dog/model.js` — builds Poe from deformed primitives: body (deep chest,
+  tucked waist), head, muzzle, nose, eyes with rims and amber irises,
+  brows/wrinkles, folded rose ears, jaw with lower teeth, whiskers, tail.
+  Markings (fawn/red-tan coat, white blaze-to-bib, white paws, grey-brown
+  muzzle, pale stripe between the eyes, slate nose, grey lower lip) are
+  vertex colours painted by smooth falloff functions in local space, on
+  `MeshStandardMaterial` (rough, short-coat look). Face detail is the
+  showpiece: careful muzzle/nose modelling, wrinkle ridges, specular in the
+  eyes.
+- `dog/glasses.js` — thick dark rounded-rectangle frames with silver studs
+  at the hinges, parented to the head so they sit properly; appear/disappear
+  with a small settle wobble (spring on scale/position).
+- `dog/rig.js` — an `Object3D` hierarchy (root → hips → spine → chest →
+  neck → head → jaw/ears/glasses; four two-segment legs; three-segment tail)
+  posed by joint-angle targets. Poses: stand, sit, lie, curled nap, sprawl
+  nap, plus per-behaviour procedural layers (breathing, gait phase, ear
+  flap with secondary lag, tail, head idle, twitch events). Poses blend
+  with easing; transitions (stand up, lie down, shake-off) are timed
+  sequences.
+- `dog/behaviours.js` — the activity state machine: weighted random choice
+  that never repeats the previous activity, natural transitions between
+  activities, and one update function per behaviour: nap on the couch
+  (climb up, curl/sprawl, snore rhythm, rib rise, paw/ear twitches), laps
+  around the ottoman (circular path, speed variation, body lean into turns,
+  ear flap, paw skid on corners), sit-and-scratch (hind-leg scratch cycle
+  with a happy head shake), quiet extras (stretch, yawn, head tilt, sniff),
+  and philosopher mode's dog state (sits still, mouth animated).
+- `camera/director.js` — directed camera, no user control: a slightly
+  raised wide shot of couch/ottoman/rug with a slow drift, a glide to a
+  face close-up and back, and a smooth shift that follows Poe when he goes
+  somewhere the wide shot doesn't show well. Shots are position+target
+  pairs blended with easing over time.
+- `quotes.js` — imports `src/quotes.txt` (text import), splits `quote |
+  author`, Fisher–Yates shuffle with a bag that never repeats a quote until
+  all 111 have shown; estimates syllables per word (vowel-group count) for
+  mouth timing.
+- `ticker.js` — the DOM quote band: one line scrolling right to left at a
+  steady reading pace in a soft translucent band; the spoken word lightly
+  highlighted; author's name after the quote. Styled to stay readable on a
+  phone (font scales with viewport, band spans the width).
+- `audio.js` — Web Audio, everything synthesised: cosy room tone, snore
+  (filtered noise with a slow LFO), paw steps, scratching, huffs/yawns/
+  snorts, and quiet low "mumble" woofs/huffs during quotes (one every few
+  words, mouth opens on each). Master gain for mute; context created and
+  resumed on the first `pointerdown` (start screen tap, or any later tap).
+- `ui.js` — start screen ("Tap to meet Poe"), pointer/touch input: raycast
+  tap/click on Poe for reactions, keyboard shortcuts (desktop), the
+  optional behaviour button panel (hideable, unobtrusive by default), and
+  the mute button.
+
+`src/index.html` is the page template: viewport meta, canvas host, ticker
+band, start-screen overlay, button panel, mute button, CSS (no scrolling,
+`touch-action: none` on the canvas, panel/ticker sized in relative units so
+they fit a phone), and the `<!-- HARNESS:BUNDLE -->` marker.
+
+### How it fits together
+
+Each frame, `main.js` advances the simulation clock (real delta normally,
+`step()` under `harness=1`), then updates the systems in order: behaviours
+state machine → rig poses → camera director → ticker → audio envelopes,
+and finally renders. Input never touches the scene directly: `ui.js`
+turns pointer/key events into calls on the state machine (tap Poe, trigger
+behaviour, mute), so the same code path serves mouse, touch and the
+`debug.*` setters used by checks.
+
+### Test contract
+
+- `window.__demo.ready` set `true` after the first drawn frame; `frame`
+  counts rendered frames; `step(seconds)` advances the simulation clock by
+  that much (animation, physics-free but all time-based state: behaviours,
+  camera, ticker, audio envelopes scheduled off sim time).
+- With `harness=1` in the URL, real time never advances the simulation:
+  `requestAnimationFrame` keeps rendering, but nothing moves except through
+  `step()`. Without it, the clock runs on the real-time delta.
+- Rendering is driven per frame regardless; all motion is a pure function
+  of (sim time, behaviour state), so repeated `step()` sequences are
+  deterministic (seeded PRNG).
+
+## URL parameters (for checks)
+
+All optional; the default view has no parameters beyond `harness=1`.
+
+- `cam=wide` (default) — the drifting wide shot.
+- `cam=face` — a static close-up framing of Poe's face (for face/glasses/
+  mouth checks).
+- `cam=sofa`, `cam=ottoman` — static views of those areas.
+- `behav=<name>` — start in a specific activity: `nap`, `run`, `scratch`,
+  `stretch`, `yawn`, `tilt`, `sniff`, or `philosophy` (enter philosopher
+  mode immediately).
+- `quote=<n>` — 0-based line index in `quotes.txt` to use for the next
+  philosopher session instead of the shuffle (deterministic ticker checks).
+- `ui=0` — hide the start screen, panel and ticker (clean scene shots).
+- `start=1` — force the start screen to show even under `harness=1` (so its
+  tap-to-start can be checked). Under plain `harness=1` the start screen is
+  skipped automatically and the scene runs (audio context is allowed to run
+  in the harness's Chromium; in a real browser the start-screen tap resumes
+  it).
+
+## `window.__demo` surface (beyond the contract)
+
+Read-only getters used by probes:
+
+- `camera()` → `{x, y, z}`.
+- `poe.position()` → `{x, y, z}`; `poe.behavior()` → current activity name;
+  `poe.glasses()` → boolean.
+- `philosophy()` → `{active, quoteIndex, wordIndex, wordCount, author,
+  quote}` (wordIndex is the word being "spoken", for ticker/mouth sync).
+- `ui()` → `{started, panelVisible, muted}`.
+
+Debug setters, for `js` actions in checks (never by probes):
+
+- `debug.setBehavior(name)` — same names as `behav=`.
+- `debug.startPhilosophy(quoteIndex)` — enter philosopher mode with a
+  chosen quote.
+- `debug.setMuted(bool)`.
+
+## Key technical choices
+
+- **Procedural stylised model, no external assets.** Deformed spheres,
+  capsules, lathes and rounded boxes with smooth vertex-colour markings fit
+  the "soft and stylised, not photorealistic" look and keep everything in
+  code. The face gets the most geometry and care because it is the
+  showpiece.
+- **Vertex colours for markings** rather than textures: smooth, resolution-
+  independent, and cheap; one material for the coat keeps draw calls low.
+- **Poses as joint targets + procedural layers** instead of a skinned
+  mesh or imported animation: fully code-generated, deterministic under
+  `step()`, and easy to blend for transitions.
+- **DOM for the ticker and buttons** (not in-scene text): crisp and
+  readable at any size including a small phone, styleable for the
+  translucent band, and testable with CSS selectors.
+- **One shadow-casting light** and no post-processing: the frame-time
+  budget (16.7 ms median at 1920x1200) stays comfortable on the integrated
+  GPU; ACES tone mapping and an environment map give the cosy look.
+- **Metals only on tiny studs**, lit by the environment map (the machine
+  profile warns metals go black without one).
+- **Audio is opt-in by gesture in real browsers** (start screen), but the
+  page never blocks on it; mute is a master gain.
+
+## Phones and tablets
+
+- Input is Pointer Events throughout (`pointerdown/move/up`), so mouse,
+  touch and pen all work; tapping Poe is a raycast from the pointer.
+- The button panel uses large tap targets (≥44 px) on coarse pointers
+  (`matchMedia('(pointer: coarse)')` and after first touch), sits in a
+  bottom corner clear of the ticker, and collapses to a small toggle when
+  hidden; keyboard shortcuts simply don't exist on touch.
+- The ticker band spans the viewport width with `clamp()`-sized text so a
+  long quote stays readable on a 393 px-wide phone; the author's name wraps
+  onto the line only if it fits.
+- The renderer sizes from `innerWidth/innerHeight` and follows `resize`
+  (device rotation swaps them); `setPixelRatio(min(dpr, 2))`.
+- The camera adapts to portrait: when the viewport is taller than wide the
+  field of view widens (or the shot pulls back) so couch, ottoman and rug
+  stay in frame on a tall narrow screen; the face close-up re-frames so the
+  head stays centred with room for the ticker band.
+- Nothing overflows the window; the page never scrolls; `touch-action:
+  none` on the canvas so drags and pinches never trigger browser gestures.
+- Sound starts from a tap (`pointerdown`/`touchend`) via the start screen
+  or the first interaction, per Safari's rule.
+- Touch and the phone layout are built inside the tasks that create each
+  control and screen part (start screen, ticker, panel), not as a separate
+  end task; those tasks check themselves with `"device"` views.
+
+## Definition of done
+
+The finished demo, checkable against `DESIGN.md`:
+
+1. A "Tap to meet Poe" start screen comes first; tapping it starts the demo
+   and unlocks audio. The scene is a cosy, softly lit evening living room:
+   grey-green couch with cushions and a dark throw, round ottoman, rug, a
+   few small props, lamp light, and an off-screen TV whose soft shifting
+   glow tints the room (the screen is never visible).
+2. Poe is a recognisable young pitbull: muscular medium-large build, broad
+   head, deep chest, thin tapered tail; warm fawn/red-tan coat deepest on
+   back and sides, lighter greyer head; white blaze widening to a chest
+   bib, mostly white paws, faint pale stripe between the eyes; grey-brown
+   muzzle, large slate nose, grey-tinged lower lip, dark-rimmed amber eyes;
+   folded rose ears, one often flopped. The face close-up is detailed:
+   well-modelled muzzle, nose, wrinkles, lively eyes, ears, whiskers, and a
+   mouth that forms speech-like shapes.
+3. The default view is a slowly drifting, slightly raised wide shot showing
+   couch, ottoman and rug. The camera is directed only; it glides in and
+   out for close-ups and shifts to follow Poe when needed.
+4. Poe chooses activities at random, never the same twice in a row, with
+   natural transitions (getting up, shaking off sleep): napping on the
+   couch (curled or sprawled, snoring, ribs rising, paw/ear twitches),
+   running laps around the ottoman (ears flapping, leaning into turns, paw
+   skids), sitting and scratching with a back leg plus a head shake, and
+   quiet extras (big stretch, yawn, head tilt, sniffing).
+5. Every minute or two of dog behaviour, philosopher mode runs: the camera
+   glides to a face close-up, glasses with silver studs appear on his face
+   with a small settle wobble, a quote scrolls right-to-left in a soft
+   translucent band at the bottom with the spoken word highlighted and the
+   author's name after it, his mouth opens and closes with the syllables,
+   and quiet mumble woofs sound roughly every few words. Each quote takes
+   about 10–20 s. When it ends the camera pulls back and the glasses
+   disappear. Quotes come only from `src/quotes.txt`, shuffled, none
+   repeating until all 111 have shown, text unchanged.
+6. Tapping or clicking Poe gets a soft woof and a reaction to his current
+   activity (sleeping: startled snort and stretch; running: skid to a stop
+   and look at you; scratching: pause and head tilt), then he picks another
+   activity at random.
+7. An unobtrusive, hideable button panel triggers specific behaviours
+   (nap, run, scratch, stretch, philosophise, …); keys do the same on
+   desktop. A mute button toggles sound.
+8. All sound is generated in code: room tone, snoring, paws, scratching,
+   huffs/yawns/snorts, mumbles during quotes. No words are ever spoken
+   aloud.
+9. It works on phones and tablets: touch-only controls, large tappable
+   buttons that can be hidden, layout adapted to portrait and landscape,
+   ticker readable on a small screen, no browser gestures or scrolling on
+   the canvas.
+10. Performance and contract: median frame time ≤ 16.7 ms at 1920x1200, no
+    console errors, nothing loaded from the network, `window.__demo`
+    contract met, deterministic under `harness=1` + `step()`.

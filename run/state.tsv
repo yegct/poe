@@ -1,3 +1,5 @@
 # time	task	event	detail (written by the runner only)
 2026-12-22T00:00:20.441Z	-	run-started	model=aillm/qwen4-35b;think=aillm/qwen4-35b;machine=framework13-strix-point;harness=789cb9b
 2026-12-22T00:01:04.676Z	-	preflight	gpu=ANGLE (AMD, AMD Radeon 890M Graphics (radeonsi gfx1150 LLVM 20.1.2), OpenGL ES 3.2);text=ok;image=ok;ocSecs=6;tgTps=43.1;ppTps=558;ppTokens=981;nCtx=524288;ocOutput=64000;ocContext=300000
+2026-12-22T00:14:06.830Z	-	phase	phase=initial-planning;secs=782;in=14557;out=21906;exit=0;steps=13;tools=17;ctxMax=49521;compactions=0;reasoning=0.64;tps=29.2;longestStep=322;checks=0;ppTps=500;srvTps=29.1;drafted=23862;accepted=13042
+2026-12-22T00:14:06.847Z	-	planned	tasks=15;hours=33.5
