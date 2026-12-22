@@ -1,9 +1,39 @@
 # Worklist
 
+## t016: Pit bull body model overhaul
+
+Estimate: 3 h
+Depends on: t007
+
+Rebuild Poe's body to match the design's description: a young, muscular,
+medium-large pit bull — broad head, deep chest, thin tail tapering to a
+point — with the design's coat and markings: warm fawn/red-tan, deepest
+orange-tan on the back and sides, a slightly lighter greyer head, a white
+blaze down the chest widening into a bib, mostly white paws (a few with a
+brown toe), and a faint pale stripe between the eyes. The existing rig,
+poses and behaviours keep working on the new body. Done: views show a
+muscular pit bull body with the design's colours and markings, coherent
+and gap-free when posed; the existing behaviour views still show a posed
+dog.
+
+## t017: Face showpiece overhaul
+
+Estimate: 3 h
+Depends on: t016
+
+Rebuild Poe's face as the design's showpiece: a well-modelled muzzle in
+grey-brown, a large dark slate-grey nose, a grey-tinged lower lip, dark-
+grey-rimmed amber-brown eyes with life, folded rose ears (one flopping
+while the other stands), whiskers, a few lower teeth showing when relaxed,
+and a mouth able to form speech-like shapes for philosopher mode. The
+glasses keep sitting properly on the new face. Done: a face close-up view
+shows a detailed, good-looking pit bull face matching the design; the
+mouth forms speech-like shapes; the glasses fit without floating.
+
 ## t009: Napping on the couch
 
 Estimate: 2 h
-Depends on: t007
+Depends on: t007, t016
 
 The nap behaviour: Poe climbs onto the couch and settles into a curled or
 sprawled pose, snores contentedly with a slow deep-breathing rhythm, and
@@ -45,7 +75,7 @@ moving to the face preset; views are framed as described.
 ## t012: Philosopher mode and the quote ticker
 
 Estimate: 3 h
-Depends on: t006, t010, t011
+Depends on: t006, t010, t011, t017
 
 Philosopher mode: `src/quotes.txt` is imported and parsed (`quote |
 author`), shown in shuffled order with no repeat until all 111 have been

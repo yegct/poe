@@ -99,3 +99,7 @@
 2026-12-22T11:05:46.178Z	t008	verdict	n=1;result=accept
 2026-12-22T11:05:47.412Z	t008	accepted	attempt=1;secs=2797;est=2.5
 2026-12-22T11:05:48.182Z	-	note	001-20261222-043047-note.md
+2026-12-22T11:11:55.540Z	t008	phase	phase=replan;secs=367;in=23701;out=9787;exit=0;steps=10;tools=16;ctxMax=32814;compactions=0;reasoning=0.82;tps=30.5;longestStep=226;checks=0;ppTps=537;srvTps=30.3;drafted=9768;accepted=5857
+2026-12-22T11:11:55.557Z	t016	added	source=replan+notes;after=t008
+2026-12-22T11:11:55.557Z	t017	added	source=replan+notes;after=t008
+2026-12-22T11:11:55.557Z	t008	replanned	added=2;dropped=0;notes=001-20261222-043047-note.md
