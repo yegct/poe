@@ -74,3 +74,5 @@
 2026-12-22T07:06:49.034Z	t006	phase	phase=verdict-1;secs=622;in=20463;out=15641;exit=0;steps=13;tools=16;ctxMax=35975;compactions=0;reasoning=0.87;tps=27.3;longestStep=186;checks=0;ppTps=463;srvTps=27.2;drafted=16263;accepted=8193
 2026-12-22T07:06:49.035Z	t006	verdict	n=1;result=accept
 2026-12-22T07:06:50.342Z	t006	accepted	attempt=1;secs=1296;est=1.5
+2026-12-22T07:08:27.847Z	t006	phase	phase=replan;secs=97;in=24291;out=1559;exit=0;steps=6;tools=9;ctxMax=25578;compactions=0;reasoning=0.57;tps=31;longestStep=20;checks=0;ppTps=550;srvTps=30.7;drafted=1338;accepted=841
+2026-12-22T07:08:27.873Z	t006	replanned	added=0;dropped=0;notes=
