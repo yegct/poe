@@ -140,6 +140,11 @@ const demo = {
     worldOf: (name) => poe.worldOf(name),
     behavior: () => poe.behavior(),
     run: () => poe.run(),
+    // The sit-and-scratch state, the quiet extra's state and the activity
+    // chooser's pick log (t010).
+    scratch: () => poe.scratch(),
+    extra: () => poe.extra(),
+    choices: () => poe.choices(),
   },
 
   // The room shell: floor, walls, rug (t002).

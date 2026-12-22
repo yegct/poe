@@ -1,0 +1,192 @@
+// The behaviour machine (t009 routing, t010 chooser): routes setBehavior
+// between the activities so they never drive the dog root at once, and on the
+// default load picks the next activity by itself — the chooser. The run
+// (t008) lives in behaviours.js, the nap (t009) in nap.js, the
+// sit-and-scratch and the quiet extras (t010) in scratch.js and extras.js.
+
+import { mulberry32, SEED } from '../sim.js';
+import { createRunBehaviour } from './behaviours.js';
+import { createNapBehaviour } from './nap.js';
+import { createScratchBehaviour } from './scratch.js';
+import { createExtrasBehaviour } from './extras.js';
+
+// --- the behaviour machine (t009 routing, t010 chooser) ----------------------
+// Routes setBehavior between the activities so they never drive the dog root
+// at once: leaving the nap wakes and climbs down first, starting the
+// requested behaviour only once he is back on the floor. On the default load
+// (no `behav=`) the chooser takes over: after ~10 s of standing idle it picks
+// the next activity at random, never the one just before, and moves between
+// activities with the behaviours' own eased transitions. An activity started
+// through `behav=` or `debug.setBehavior()` is never auto-switched away.
+
+export const ACTIVITIES = [
+  'nap',
+  'run',
+  'scratch',
+  'stretch',
+  'yawn',
+  'tilt',
+  'sniff',
+];
+const EXTRA_NAMES = new Set(['stretch', 'yawn', 'tilt', 'sniff']);
+
+// Chooser tuning: how long each activity lasts (base s plus seeded jitter),
+// the standing-idle wait before the first pick (the kept default-load views
+// step at most ~7 s, so the first pick must land after that), and the seed of
+// the pick RNG (re-seeded by reset(), so debug.restart() rewinds the chooser).
+const CHOOSER = {
+  seed: (SEED ^ 0xc10cea5) >>> 0,
+  idleMin: 10.5,
+  idleJitter: 3,
+  durations: {
+    nap: [38, 20],
+    run: [18, 14],
+    scratch: [9, 6],
+    stretch: [5, 3],
+    yawn: [5, 3],
+    tilt: [5, 3],
+    sniff: [6, 4],
+  },
+};
+
+export function createBehaviourMachine({
+  group,
+  joints,
+  ears,
+  center,
+  home,
+  napSpots,
+  setPose,
+  setJawOpen,
+}) {
+  const run = createRunBehaviour({ group, joints, ears, center, home, setPose });
+  const nap = createNapBehaviour({ group, joints, setPose, ...napSpots });
+  const scratch = createScratchBehaviour({ group, joints, setPose });
+  const extras = createExtrasBehaviour({ joints, ears, setPose, setJawOpen });
+
+  let rng = mulberry32(CHOOSER.seed);
+  let current = 'idle'; // the activity the machine reports
+  let auto = true; // the chooser is on duty (default load, nothing explicit)
+  let choices = []; // the picks, in order (for poe.choices())
+  let pending = null; // behaviour to start once a wake finishes
+  let idleDelay = CHOOSER.idleMin;
+  let tIdle = 0; // s stood idle on the default load
+  let tIn = 0; // s in the current activity
+  let duration = 0; // s the current activity lasts before the next pick
+
+  // Stop whatever runs, then start the named activity.
+  function startNow(name) {
+    if (name === 'nap') {
+      run.setBehavior('idle');
+      scratch.setBehavior('off');
+      extras.setBehavior('off');
+      setPose('stand'); // stand up before walking to the couch
+      nap.start();
+    } else if (name === 'run') {
+      scratch.setBehavior('off');
+      extras.setBehavior('off');
+      run.setBehavior('run');
+    } else if (name === 'scratch') {
+      run.setBehavior('idle');
+      extras.setBehavior('off');
+      scratch.setBehavior('scratch');
+    } else if (EXTRA_NAMES.has(name)) {
+      run.setBehavior('idle');
+      scratch.setBehavior('off');
+      extras.setBehavior(name);
+    } else {
+      // idle or unknown: everything eases out, back to a stand.
+      run.setBehavior('idle');
+      scratch.setBehavior('off');
+      extras.setBehavior('off');
+      setPose('stand');
+    }
+  }
+
+  // Adopt an activity: report it from now (its transition starts here) and,
+  // if he is napping, wake and climb down before starting it.
+  function adopt(name) {
+    current = name;
+    tIn = 0;
+    if (nap.active()) {
+      if (name === 'nap') return;
+      pending = name;
+      nap.leave();
+    } else {
+      pending = null;
+      startNow(name);
+    }
+  }
+
+  function setBehavior(name) {
+    name = name || 'idle';
+    auto = false; // an explicit request takes the chooser off duty
+    adopt(name);
+  }
+
+  function pick() {
+    const pool = ACTIVITIES.filter((a) => a !== current);
+    const name = pool[Math.floor(rng() * pool.length)];
+    choices.push(name);
+    adopt(name);
+    const [base, jitter] = CHOOSER.durations[name];
+    duration = base + rng() * jitter;
+  }
+
+  function update(t, dt) {
+    run.update(t, dt);
+    const waking = nap.info().state === 'wake';
+    nap.update(t, dt);
+    scratch.update(dt);
+    extras.update(dt);
+    if (waking && nap.info().state !== 'wake' && pending) {
+      const name = pending;
+      pending = null;
+      startNow(name);
+    }
+    if (!auto || pending) return;
+    if (current === 'idle') {
+      tIdle += dt;
+      if (tIdle >= idleDelay) pick();
+    } else {
+      tIn += dt;
+      if (tIn >= duration) pick();
+    }
+  }
+
+  function reset(initial) {
+    rng = mulberry32(CHOOSER.seed);
+    current = initial || 'idle';
+    auto = !initial || initial === 'idle';
+    choices = [];
+    pending = null;
+    idleDelay = CHOOSER.idleMin + rng() * CHOOSER.idleJitter;
+    tIdle = 0;
+    tIn = 0;
+    duration = 0;
+    nap.reset();
+    scratch.reset();
+    extras.reset();
+    if (initial === 'nap') {
+      run.reset('idle');
+      nap.start(); // from the home spot run.reset() just restored
+    } else if (initial && initial !== 'idle' && initial !== 'run') {
+      run.reset(initial);
+      startNow(initial); // scratch / an extra, from the home spot
+    } else {
+      run.reset(initial);
+    }
+  }
+
+  return {
+    setBehavior,
+    update,
+    reset,
+    behavior: () => current,
+    runInfo: () => run.runInfo(),
+    napInfo: () => nap.info(),
+    scratchInfo: () => scratch.info(),
+    extraInfo: () => extras.info(),
+    choices: () => choices.slice(),
+  };
+}

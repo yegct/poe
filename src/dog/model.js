@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { buildFace } from './face.js';
 import { buildGlasses } from './glasses.js';
 import { buildRig } from './rig.js';
-import { createBehaviourMachine } from './behaviours.js';
+import { createBehaviourMachine } from './machine.js';
 import { buildBody, paintMarkings } from './body.js';
 
 // Where Poe stands: on the rug, left of the ottoman so the default wide
@@ -54,7 +54,7 @@ export function buildPoe(scene, opts = {}) {
     ears: face.ears,
   });
 
-  // --- behaviours (t008 run, t009 nap) -------------------------------------
+  // --- behaviours (t008 run, t009 nap, t010 scratch/extras/chooser) ----------
   const behaviours = createBehaviourMachine({
     group,
     joints: rig.joints,
@@ -66,6 +66,7 @@ export function buildPoe(scene, opts = {}) {
       front: { x: 0.4, z: -1.8 },
     },
     setPose: rig.setPose,
+    setJawOpen: face.setJawOpen,
   });
   behaviours.reset(opts.initialBehavior);
 
@@ -202,9 +203,13 @@ export function buildPoe(scene, opts = {}) {
     setPose: (name) => rig.setPose(name),
     worldOf: (name) => rig.worldOf(name),
 
-    // The behaviours (t008): current activity, run state, setter.
+    // The behaviours (t008): current activity, run state, setter. The
+    // scratch (t010), the quiet extras (t010) and the chooser's pick log.
     behavior: () => behaviours.behavior(),
     run: () => behaviours.runInfo(),
+    scratch: () => behaviours.scratchInfo(),
+    extra: () => behaviours.extraInfo(),
+    choices: () => behaviours.choices(),
     setBehavior: (name) => behaviours.setBehavior(name),
 
     reset() {

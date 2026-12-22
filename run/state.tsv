@@ -142,3 +142,7 @@
 2026-12-22T16:16:59.088Z	t010	started	est=2.5;base=16ba6f149871e33a607b4d2de7ecf53f9553aa0b;title=Scratching, quiet extras, and activity choice
 2026-12-22T16:48:27.896Z	t010	phase	phase=plan;secs=1889;in=45030;out=48306;exit=0;steps=27;tools=37;ctxMax=102533;compactions=0;reasoning=0.84;tps=27;longestStep=561;checks=3;checkSecs=88;ppTps=484;srvTps=28.4;drafted=53394;accepted=29128
 2026-12-22T16:48:27.918Z	t010	locked	sha256:43cb345c7e86ff507dde548c80e9e5f4091810decda91ed9223f50e192039977
+2026-12-22T16:48:28.210Z	t010	attempt	n=1;base=5ec48afce7adb5b5218ee7da823e93f5d35262f9
+2026-12-22T17:50:44.981Z	t010	phase	phase=implement-1;secs=3737;in=72224;out=94108;exit=0;steps=69;tools=92;ctxMax=179620;compactions=0;reasoning=0.81;tps=26.6;longestStep=883;firstEdit=1270;checks=11;checkSecs=77;ppTps=430;srvTps=28.2;drafted=103158;accepted=59035
+2026-12-22T17:51:18.908Z	t010	check	kind=verify;secs=34;views=26;code=0
+2026-12-22T17:51:18.908Z	t010	attempt-ended	n=1;result=pass;secs=3737;banked=0;out=scratch/checks/t010/verify-1

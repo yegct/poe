@@ -1,23 +1,22 @@
-// Behaviours (t008): what Poe does between poses. The first activity is the
-// run: Poe eases from a stand into a procedural trot around the ottoman,
-// circling it at a room-scale radius with a slow speed variation, banking his
-// body into the turn, ears flapping a beat behind the gait (a secondary lag
-// that composes with, rather than fights, the t007 twitch layer), front paws
-// skidding a little as they land on the corners, and a tail streamed out.
-// Leaving the run fades the gait out so he stands back up where he stops.
+// Behaviours (t008, t009, t010): what Poe does between poses. The first
+// activity is the run: Poe eases from a stand into a procedural trot around
+// the ottoman, circling it at a room-scale radius with a slow speed variation,
+// banking his body into the turn, ears flapping a beat behind the gait (a
+// secondary lag that composes with, rather than fights, the t007 twitch
+// layer), front paws skidding a little as they land on the corners, and a
+// tail streamed out. Leaving the run fades the gait out so he stands back up
+// where he stops.
 //
 // Everything is applied on top of the rig's pose each frame (after
 // rig.update), and all state advances only with step(), so a replayed step
 // sequence reproduces the run exactly.
 //
-// The nap (t009) lives in dog/nap.js; createBehaviourMachine below routes
-// setBehavior between the run and the nap so the two never fight over the
-// dog root: asking for the nap stops the run, and leaving the nap wakes and
-// climbs down first, starting the requested behaviour (e.g. the run) only
-// once he is back on the floor.
+// The nap (t009) lives in dog/nap.js, the sit-and-scratch (t010) in dog/
+// scratch.js and the quiet extras (t010) in dog/extras.js; the behaviour
+// machine that routes setBehavior between the activities and picks the next
+// one on the default load lives in dog/machine.js.
 
 import * as THREE from 'three';
-import { createNapBehaviour } from './nap.js';
 
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
 const smooth01 = (t) => {
@@ -57,9 +56,10 @@ function skidPulse(p) {
 }
 
 // `group` is the dog root the behaviour moves; `joints` and `ears` come from
-// the rig (rig.joints, rig.ears); `center` is the ottoman's world centre and
-// `home` the standing spot the run starts (and reset) from.
-export function createRunBehaviour({ group, joints, ears, center, home }) {
+// the rig (rig.joints, rig.ears); `setPose` from the rig (the run stands him
+// up first if he was sitting or lying); `center` is the ottoman's world
+// centre and `home` the standing spot the run starts (and reset) from.
+export function createRunBehaviour({ group, joints, ears, center, home, setPose }) {
   const cx = center.x;
   const cz = center.z;
 
@@ -85,7 +85,9 @@ export function createRunBehaviour({ group, joints, ears, center, home }) {
 
   function startRun() {
     // Begin from wherever he stands: project the current position onto the
-    // ring and ease the radius out to the run ring from there.
+    // ring and ease the radius out to the run ring from there. If he was
+    // sitting or lying (a previous activity), ease up to a stand first.
+    if (setPose) setPose('stand');
     const dx = group.position.x - cx;
     const dz = group.position.z - cz;
     theta = Math.atan2(dz, dx);
@@ -233,69 +235,5 @@ export function createRunBehaviour({ group, joints, ears, center, home }) {
     reset,
     behavior: () => mode,
     runInfo: () => ({ active: running, blend, speed, lean, ear: earAng, skid }),
-  };
-}
-// --- the behaviour machine (t009) ------------------------------------------
-// Routes setBehavior between the run (t008) and the nap (t009) so the two
-// never drive the dog root at once: asking for the nap stops the run, and
-// leaving the nap wakes and climbs down first, starting the requested
-// behaviour (e.g. the run) only once he is back on the floor.
-export function createBehaviourMachine({
-  group,
-  joints,
-  ears,
-  center,
-  home,
-  napSpots,
-  setPose,
-}) {
-  const run = createRunBehaviour({ group, joints, ears, center, home });
-  const nap = createNapBehaviour({ group, joints, setPose, ...napSpots });
-  let pending = null; // behaviour to start once a wake finishes
-
-  function setBehavior(name) {
-    name = name || 'idle';
-    if (name === 'nap') {
-      if (nap.active()) return;
-      run.setBehavior('idle');
-      pending = null;
-      nap.start();
-    } else if (nap.active()) {
-      pending = name;
-      nap.leave();
-    } else {
-      run.setBehavior(name);
-    }
-  }
-
-  function update(t, dt) {
-    run.update(t, dt);
-    const waking = nap.info().state === 'wake';
-    nap.update(t, dt);
-    if (waking && nap.info().state !== 'wake' && pending) {
-      const name = pending;
-      pending = null;
-      run.setBehavior(name);
-    }
-  }
-
-  function reset(initial) {
-    pending = null;
-    nap.reset();
-    if (initial === 'nap') {
-      run.reset('idle');
-      nap.start(); // from the home spot run.reset() just restored
-    } else {
-      run.reset(initial);
-    }
-  }
-
-  return {
-    setBehavior,
-    update,
-    reset,
-    behavior: () => (nap.active() ? 'nap' : run.behavior()),
-    runInfo: () => run.runInfo(),
-    napInfo: () => nap.info(),
   };
 }
