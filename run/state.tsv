@@ -39,3 +39,7 @@
 2026-12-22T03:12:09.946Z	t003	accepted	attempt=1;secs=3075;est=2
 2026-12-22T03:14:57.162Z	t003	phase	phase=replan;secs=166;in=25144;out=3642;exit=0;steps=9;tools=16;ctxMax=28371;compactions=0;reasoning=0.65;tps=31.1;longestStep=41;checks=0;ppTps=541;srvTps=30.5;drafted=3150;accepted=1873
 2026-12-22T03:14:57.180Z	t003	replanned	added=0;dropped=0;notes=
+2026-12-22T03:14:57.418Z	t004	started	est=2.5;base=c5cdbe2a4cbf70c017e1b9b060142cac455bbf17;title=Poe's body
+2026-12-22T03:41:28.345Z	t004	phase	phase=plan;secs=1591;in=37961;out=40720;exit=0;steps=26;tools=34;ctxMax=84754;compactions=0;reasoning=0.89;tps=27;longestStep=567;checks=4;checkSecs=73;ppTps=484;srvTps=28.4;drafted=44811;accepted=25217
+2026-12-22T03:41:28.370Z	t004	locked	sha256:2ee38ae003631735645fb70abd160429b7baeaa5e0149f68358a4427d43fcab6
+2026-12-22T03:41:28.371Z	t004	retired	view=t001-determinism;measure=the%20scene%20advanced%20over%203%20s%20of%20sim%20time

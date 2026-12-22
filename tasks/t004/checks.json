@@ -1,0 +1,43 @@
+{
+  "views": [
+    {
+      "name": "poe-standing",
+      "actions": [ {"step": 1} ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "poe exposes his position", "js": "(() => { const p = window.__demo.poe.position(); return Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z); })()", "truthy": true},
+        {"label": "he stands in the middle of the room", "js": "(() => { const p = window.__demo.poe.position(); return Math.abs(p.x) <= 3 && Math.abs(p.z) <= 3; })()", "truthy": true}
+      ],
+      "regions": [
+        {"label": "the dog's body is drawn standing in the middle of the room",
+         "x0": 0.33, "y0": 0.33, "x1": 0.67, "y1": 0.66,
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250]}
+      ]
+    },
+    {
+      "name": "poe-body-close",
+      "query": "cam=body",
+      "actions": [ {"step": 1} ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "he stands on four legs", "js": "typeof window.__demo.poe === 'object' ? window.__demo.poe.build().legs : 0", "min": 4},
+        {"label": "he has a thin tapered tail", "js": "typeof window.__demo.poe === 'object' ? window.__demo.poe.build().tail : false", "truthy": true},
+        {"label": "he has a head and neck volume", "js": "typeof window.__demo.poe === 'object' ? window.__demo.poe.build().head : false", "truthy": true},
+        {"label": "he casts shadows on the floor", "js": "typeof window.__demo.poe === 'object' ? window.__demo.poe.castsShadow() : false", "truthy": true},
+        {"label": "a white blaze is painted down his chest", "js": "typeof window.__demo.poe === 'object' ? window.__demo.poe.markings().blaze : false", "truthy": true},
+        {"label": "the blaze widens into a white chest bib", "js": "typeof window.__demo.poe === 'object' ? window.__demo.poe.markings().bib : false", "truthy": true},
+        {"label": "his paws are painted white", "js": "typeof window.__demo.poe === 'object' ? window.__demo.poe.markings().paws : false", "truthy": true}
+      ],
+      "regions": [
+        {"label": "his torso shows the warm fawn red-tan coat",
+         "x0": 0.36, "y0": 0.34, "x1": 0.64, "y1": 0.58,
+         "minDiff": [[0, 2, 25]],
+         "meanMin": [10, 10, 10], "meanMax": [250, 250, 250]},
+        {"label": "his body stands out from the floor beside him",
+         "x0": 0.36, "y0": 0.34, "x1": 0.64, "y1": 0.58,
+         "differsFrom": {"x0": 0.05, "y0": 0.62, "x1": 0.17, "y1": 0.85, "by": 20}}
+      ],
+      "keep": true
+    }
+  ]
+}

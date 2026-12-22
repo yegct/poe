@@ -1,0 +1,8 @@
+[
+  {
+    "view": "t001-determinism",
+    "measure": "the scene advanced over 3 s of sim time",
+    "quote": "stands in the room",
+    "reason": "t004 replaces t001's bobbing placeholder sphere with Poe's body standing still in the room, so the subject no longer moves under step() and this 'scene advanced' probe cannot pass for a standing dog; movement arrives with the rig and behaviours in t007/t008. The same view's reproduction probe still covers determinism."
+  }
+]
