@@ -1,0 +1,53 @@
+{
+  "views": [
+    {
+      "name": "furniture-wide",
+      "actions": [ {"step": 1} ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "there is a couch", "js": "typeof window.__demo.furniture === 'function' && window.__demo.furniture().couch === true", "truthy": true},
+        {"label": "the couch has at least two cushions", "js": "typeof window.__demo.furniture === 'function' ? window.__demo.furniture().cushions : -1", "min": 2},
+        {"label": "a dark throw blanket lies on the couch", "js": "typeof window.__demo.furniture === 'function' && window.__demo.furniture().throw === true", "truthy": true},
+        {"label": "there is a round ottoman", "js": "typeof window.__demo.furniture === 'function' && window.__demo.furniture().ottoman === true", "truthy": true},
+        {"label": "there is a side table", "js": "typeof window.__demo.furniture === 'function' && window.__demo.furniture().sideTable === true", "truthy": true},
+        {"label": "a book lies on the side table", "js": "typeof window.__demo.furniture === 'function' && window.__demo.furniture().book === true", "truthy": true},
+        {"label": "a mug stands on the side table", "js": "typeof window.__demo.furniture === 'function' && window.__demo.furniture().mug === true", "truthy": true},
+        {"label": "there is a dog ball", "js": "typeof window.__demo.furniture === 'function' && window.__demo.furniture().ball === true", "truthy": true},
+        {"label": "the couch carries a procedural fabric texture", "js": "typeof window.__demo.furniture === 'function' && window.__demo.furniture().couchFabric === true", "truthy": true},
+        {"label": "the ottoman carries a procedural fabric texture", "js": "typeof window.__demo.furniture === 'function' && window.__demo.furniture().ottomanFabric === true", "truthy": true},
+        {"label": "every furniture mesh receives shadows", "js": "typeof window.__demo.furniture === 'function' && window.__demo.furniture().receiveShadows === true", "truthy": true}
+      ],
+      "regions": [
+        {"label": "the ottoman stands in the middle of the rug and stands out from it",
+         "x0": 0.44, "y0": 0.66, "x1": 0.60, "y1": 0.80,
+         "differsFrom": {"x0": 0.30, "y0": 0.68, "x1": 0.42, "y1": 0.80, "by": 25}}
+      ],
+      "keep": true
+    },
+    {
+      "name": "sofa-close",
+      "query": "cam=sofa",
+      "actions": [ {"step": 1} ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true}
+      ],
+      "regions": [
+        {"label": "the couch surface shows woven fabric texture, not flat colour",
+         "x0": 0.35, "y0": 0.40, "x1": 0.65, "y1": 0.70, "minTexture": 0.8}
+      ],
+      "keep": true
+    },
+    {
+      "name": "ottoman-close",
+      "query": "cam=ottoman",
+      "actions": [ {"step": 1} ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true}
+      ],
+      "regions": [
+        {"label": "the ottoman surface shows woven fabric texture, not flat colour",
+         "x0": 0.35, "y0": 0.40, "x1": 0.65, "y1": 0.70, "minTexture": 0.8}
+      ]
+    }
+  ]
+}

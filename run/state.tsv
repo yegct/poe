@@ -27,3 +27,6 @@
 2026-12-22T01:49:18.373Z	t002	accepted	attempt=1;secs=1927;est=2
 2026-12-22T01:51:58.915Z	t002	phase	phase=replan;secs=160;in=25148;out=3340;exit=0;steps=8;tools=12;ctxMax=28076;compactions=0;reasoning=0.73;tps=30.2;longestStep=34;checks=0;ppTps=540;srvTps=29.9;drafted=3207;accepted=1859
 2026-12-22T01:51:58.939Z	t002	replanned	added=0;dropped=0;notes=
+2026-12-22T01:51:59.200Z	t003	started	est=2;base=2f97647e1e53917b91da7627240d9997894ba9f4;title=Furniture and small props
+2026-12-22T02:14:49.525Z	t003	phase	phase=plan;secs=1370;in=27748;out=34263;exit=0;steps=20;tools=30;ctxMax=75314;compactions=0;reasoning=0.86;tps=26.2;longestStep=334;checks=5;checkSecs=90;ppTps=482;srvTps=28.4;drafted=37740;accepted=21011
+2026-12-22T02:14:49.544Z	t003	locked	sha256:8363e210516a7ca48ebb6e4489971f9e1fe7781d1c0f8f1138118c97597ad4aa
