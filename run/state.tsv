@@ -1,1 +1,2 @@
 # time	task	event	detail (written by the runner only)
+2026-12-22T00:00:20.441Z	-	run-started	model=aillm/qwen4-35b;think=aillm/qwen4-35b;machine=framework13-strix-point;harness=789cb9b
