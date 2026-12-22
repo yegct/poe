@@ -28,15 +28,18 @@ lines:
   never in view), `ACESFilmicToneMapping`, a modest environment
   (`RoomEnvironment` + `PMREMGenerator`) so the glasses' metal studs read.
   No fog (interior); background colour set to the room's dark base.
-- `dog/model.js` — builds Poe from deformed primitives: body (deep chest,
-  tucked waist), head, muzzle, nose, eyes with rims and amber irises,
-  brows/wrinkles, folded rose ears, jaw with lower teeth, whiskers, tail.
-  Markings (fawn/red-tan coat, white blaze-to-bib, white paws, grey-brown
-  muzzle, pale stripe between the eyes, slate nose, grey lower lip) are
-  vertex colours painted by smooth falloff functions in local space, on
-  `MeshStandardMaterial` (rough, short-coat look). Face detail is the
-  showpiece: careful muzzle/nose modelling, wrinkle ridges, specular in the
-  eyes.
+- `dog/model.js` — builds Poe's body from deformed primitives (deep chest,
+  tucked waist, tail) and runs the one vertex-colour marking pass over all
+  dog meshes, using group-relative world matrices so the nested face meshes
+  paint in dog space. Markings (fawn/red-tan coat, white blaze-to-bib,
+  white paws, grey-brown muzzle, pale stripe between the eyes, slate nose,
+  grey lower lip) on `MeshStandardMaterial` (rough, short-coat look).
+- `dog/face.js` + `dog/faceparts.js` — the showpiece face under a `head`
+  node (so the rig can pose it): deformed skull with brow/cheek ridges,
+  grey-brown muzzle, slate nose with nostril dents, dark-rimmed amber eyes
+  with catchlights, wrinkle ridges as surface-hugging tubes, folded rose
+  ears (one up, one flopped), whiskers, and a `jaw` pivot node carrying the
+  lower jaw, grey-tinged lower lip, lower teeth and tongue.
 - `dog/glasses.js` — thick dark rounded-rectangle frames with silver studs
   at the hinges, parented to the head so they sit properly; appear/disappear
   with a small settle wobble (spring on scale/position).
@@ -111,8 +114,8 @@ behaviour, mute), so the same code path serves mouse, touch and the
 All optional; the default view has no parameters beyond `harness=1`.
 
 - `cam=wide` (default) — the drifting wide shot.
-- `cam=face` — a static close-up framing of Poe's face (for face/glasses/
-  mouth checks).
+- `cam=face` — a static close-up framing of Poe's face on the lamp-lit side
+  (for face/glasses/mouth checks; added by t005).
 - `cam=sofa`, `cam=ottoman` — static views of those areas.
 - `cam=body` — a static three-quarter view of Poe's whole body (added by
   t004).
@@ -137,7 +140,9 @@ Read-only getters used by probes:
   throw, ottoman, side table, book, mug, ball) and their fabric/shadow flags.
 - `poe.position()` → `{x, y, z}` (t004); `poe.build()`,
   `poe.castsShadow()`, `poe.markings()` (t004: mesh count, shadow flag,
-  blaze/bib/paws booleans); `poe.behavior()` → current activity name;
+  blaze/bib/paws booleans); `poe.face()` (t005: which face features are
+  modelled, eye/whisker/tooth counts, ear poses); `poe.jaw()` →
+  `{exists, open}` (t005); `poe.behavior()` → current activity name;
   `poe.glasses()` → boolean.
 - `philosophy()` → `{active, quoteIndex, wordIndex, wordCount, author,
   quote}` (wordIndex is the word being "spoken", for ticker/mouth sync).
@@ -148,6 +153,8 @@ Debug setters, for `js` actions in checks (never by probes):
 - `debug.setBehavior(name)` — same names as `behav=`.
 - `debug.startPhilosophy(quoteIndex)` — enter philosopher mode with a
   chosen quote.
+- `debug.setJawOpen(x)` (t005) — jaw target opening 0..1; `step()` blends
+  the jaw pivot towards it.
 - `debug.setMuted(bool)`.
 
 ## Key technical choices

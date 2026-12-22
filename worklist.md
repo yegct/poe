@@ -76,10 +76,10 @@ from a face close-up; a smooth shift that follows Poe when he runs somewhere
 the wide shot doesn't show well; and portrait adaptation that widens the
 field of view or pulls back when the screen is taller than wide so the main
 subject stays in frame. A `__demo.camera()` getter and the static `cam=
-sofa|ottoman|body` presets already exist; add the drifting wide shot
-(`cam=wide`) and the face close-up (`cam=face`) alongside them. Done: probes
-show the camera drifting over time and moving to the face preset; views are
-framed as described.
+sofa|ottoman|body|face` presets already exist (the `cam=face` close-up was
+built in t005); add the drifting wide shot (`cam=wide`), which glides to and
+from the face preset. Done: probes show the camera drifting over time and
+moving to the face preset; views are framed as described.
 
 ## t012: Philosopher mode and the quote ticker
 
