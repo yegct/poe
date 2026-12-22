@@ -13,3 +13,5 @@
 2026-12-22T00:42:56.943Z	t001	phase	phase=verdict-1;secs=189;in=16542;out=4358;exit=0;steps=5;tools=6;ctxMax=20797;compactions=0;reasoning=0.75;tps=28.2;longestStep=115;checks=0;ppTps=510;srvTps=27.8;drafted=4080;accepted=2085
 2026-12-22T00:42:56.944Z	t001	verdict	n=1;result=accept
 2026-12-22T00:42:57.970Z	t001	accepted	attempt=1;secs=382;est=1
+2026-12-22T00:44:09.735Z	t001	phase	phase=replan;secs=71;in=10411;out=1535;exit=0;steps=6;tools=10;ctxMax=25679;compactions=0;reasoning=0.54;tps=31.1;longestStep=24;checks=0;ppTps=525;srvTps=36.2;drafted=579;accepted=418
+2026-12-22T00:44:09.755Z	t001	replanned	added=0;dropped=0;notes=
