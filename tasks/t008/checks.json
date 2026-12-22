@@ -1,0 +1,71 @@
+{
+  "views": [
+    {
+      "name": "run-loop",
+      "query": "behav=run&ui=0",
+      "actions": [
+        {"step": 2},
+        {"js": "window.__trace = (() => { const d = window.__demo; const pts = []; const speeds = [], leans = [], ears = [], skids = [], kneeY = []; const behaviorAtStart = (d.poe.behavior && d.poe.behavior()) || 'none'; for (let i = 0; i < 400; i++) { d.step(0.1); const p = d.poe.position(); pts.push([p.x, p.z]); const r = d.poe.run && d.poe.run(); if (r) { speeds.push(r.speed); leans.push(Math.abs(r.lean)); ears.push(r.ear); skids.push(r.skid); } const k = d.poe.worldOf('kneeFL'); if (k) kneeY.push(k.y); } let cx = 0, cz = 0; for (const [x, z] of pts) { cx += x; cz += z; } cx /= pts.length || 1; cz /= pts.length || 1; let len = 0, sweep = 0, rMin = 1e9, rMax = 0, rSum = 0, prevAng = null, px = 0, pz = 0; for (const [x, z] of pts) { const dx = x - cx, dz = z - cz, r = Math.hypot(dx, dz); if (r < rMin) rMin = r; if (r > rMax) rMax = r; rSum += r; const ang = Math.atan2(dz, dx); if (prevAng !== null) { len += Math.hypot(x - px, z - pz); let da = ang - prevAng; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; sweep += Math.abs(da); } prevAng = ang; px = x; pz = z; } const lo = (a) => (a.length ? Math.min(...a) : 0); const hi = (a) => (a.length ? Math.max(...a) : 0); const ott = (d.furniture() || {}).ottomanAt; const ox = ott ? ott.x : NaN; const oz = ott ? ott.z : NaN; return { behaviorAtStart, len, sweep, rMean: rSum / (pts.length || 1), rMin, rMax, centerDist: Math.hypot(cx - ox, cz - oz), speedMin: lo(speeds), speedMax: hi(speeds), leanMax: hi(leans), earMin: lo(ears), earMax: hi(ears), skidMax: hi(skids), kneeYMin: lo(kneeY), kneeYMax: hi(kneeY) }; })()"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the run behaviour is active", "js": "window.__trace.behaviorAtStart", "equals": "run"},
+        {"label": "his path is long and sweeps most of a circle",
+         "js": "(window.__trace.len >= 8 && window.__trace.sweep >= 5)", "truthy": true},
+        {"label": "he circles at a room-scale radius around a centre",
+         "js": "(window.__trace.rMean > 0.5 && window.__trace.rMean < 4)", "truthy": true},
+        {"label": "the loop is round, not a wandering line",
+         "js": "window.__trace.rMax < window.__trace.rMin * 2.5", "truthy": true},
+        {"label": "the centre of his loop is the ottoman",
+         "js": "window.__trace.centerDist < 1", "truthy": true},
+        {"label": "his speed varies over the run",
+         "js": "(window.__trace.speedMax - window.__trace.speedMin) > 0.3", "truthy": true},
+        {"label": "his body leans into the turns",
+         "js": "window.__trace.leanMax > 0.03", "truthy": true},
+        {"label": "his ears flap over the run",
+         "js": "(window.__trace.earMax - window.__trace.earMin) > 0.05", "truthy": true},
+        {"label": "his paws skid a little",
+         "js": "window.__trace.skidMax > 0.05", "truthy": true},
+        {"label": "a leg joint swings through the gait",
+         "js": "(window.__trace.kneeYMax - window.__trace.kneeYMin) > 0.05", "truthy": true}
+      ],
+      "keep": true
+    },
+    {
+      "name": "run-transition",
+      "query": "behav=run&ui=0",
+      "actions": [
+        {"step": 0.05},
+        {"js": "window.__s0 = (window.__demo.poe.run ? window.__demo.poe.run() : null) ? (window.__demo.poe.run().speed || 0) : 0; window.__b0 = (window.__demo.poe.behavior && window.__demo.poe.behavior()) || 'none'"},
+        {"step": 0.85},
+        {"js": "window.__s1 = window.__demo.poe.run ? (window.__demo.poe.run().speed || 0) : 0"},
+        {"step": 4},
+        {"js": "window.__s2 = window.__demo.poe.run ? (window.__demo.poe.run().speed || 0) : 0"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the run behaviour takes over from standing", "js": "window.__b0", "equals": "run"},
+        {"label": "he starts near rest, easing out of the stand", "js": "window.__s0 < 0.8", "truthy": true},
+        {"label": "he reaches a running speed", "js": "window.__s1 > 0.8", "truthy": true},
+        {"label": "he is still running seconds later", "js": "window.__s2 > 0.5", "truthy": true}
+      ]
+    },
+    {
+      "name": "run-pose",
+      "query": "behav=run&cam=run&ui=0",
+      "actions": [
+        {"step": 7}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "Poe is running in this view", "js": "(window.__demo.poe.behavior && window.__demo.poe.behavior())", "equals": "run"}
+      ],
+      "regions": [
+        {"label": "the ottoman and the ring Poe runs on are drawn, not blank",
+         "x0": 0.25, "y0": 0.5, "x1": 0.85, "y1": 0.95,
+         "meanMin": [8, 8, 8], "meanMax": [250, 250, 250], "minTexture": 0.2}
+      ],
+      "keep": true
+    }
+  ]
+}
