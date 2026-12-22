@@ -1,18 +1,5 @@
 # Worklist
 
-## t005: Poe's face
-
-Estimate: 3 h
-Depends on: t004
-
-The showpiece face on the existing head: a well-modelled grey-brown muzzle,
-large dark slate nose, grey-tinged lower lip, dark-rimmed amber-brown eyes
-with highlights, brow and wrinkle ridges, folded rose ears (one flopped,
-one up), a faint pale stripe between the eyes, whiskers, and a mouth with a
-working jaw and a few lower teeth showing when relaxed. Done: a face
-close-up view shows a detailed, good-looking pitbull face; a probe confirms
-the jaw node exists and can open.
-
 ## t006: Glasses
 
 Estimate: 1.5 h
