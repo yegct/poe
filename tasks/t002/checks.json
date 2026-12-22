@@ -1,0 +1,43 @@
+{
+  "views": [
+    {
+      "name": "room",
+      "actions": [ {"step": 1} ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the room has a floor", "js": "typeof window.__demo.room === 'function' && window.__demo.room().floor === true", "truthy": true},
+        {"label": "two walls form the corner", "js": "typeof window.__demo.room === 'function' ? window.__demo.room().walls : -1", "equals": 2},
+        {"label": "there is a rug on the floor", "js": "typeof window.__demo.room === 'function' && window.__demo.room().rug === true", "truthy": true},
+        {"label": "the rug carries a procedural woven texture", "js": "typeof window.__demo.room === 'function' && window.__demo.room().rugTextured === true", "truthy": true},
+        {"label": "ACES tone mapping is on", "js": "typeof window.__demo.lighting === 'function' && window.__demo.lighting().aces === true", "truthy": true},
+        {"label": "shadow maps are enabled", "js": "typeof window.__demo.lighting === 'function' && window.__demo.lighting().shadows === true", "truthy": true},
+        {"label": "shadows are PCF", "js": "typeof window.__demo.lighting === 'function' && window.__demo.lighting().pcf === true", "truthy": true},
+        {"label": "one light casts shadows", "js": "typeof window.__demo.lighting === 'function' ? window.__demo.lighting().shadowCasters : 0", "min": 1},
+        {"label": "an environment map is set", "js": "typeof window.__demo.lighting === 'function' && window.__demo.lighting().env === true", "truthy": true},
+        {"label": "a hemisphere fill light is present", "js": "typeof window.__demo.lighting === 'function' && window.__demo.lighting().hemi === true", "truthy": true},
+        {"label": "warm lamp lights are present", "js": "typeof window.__demo.lighting === 'function' ? window.__demo.lighting().lamps : 0", "min": 1}
+      ],
+      "regions": [
+        {"label": "the room corner is drawn and softly lit", "x0": 0.25, "y0": 0.25, "x1": 0.75, "y1": 0.7, "meanMin": [10, 10, 10], "meanMax": [240, 240, 240]},
+        {"label": "the floor fills the bottom of the view", "x0": 0.15, "y0": 0.8, "x1": 0.85, "y1": 0.97, "meanMin": [8, 8, 8]},
+        {"label": "the floor in front of the corner shows surface detail, not a flat void", "x0": 0.3, "y0": 0.55, "x1": 0.7, "y1": 0.85, "minTexture": 0.02}
+      ],
+      "keep": true
+    },
+    {
+      "name": "tvglow",
+      "actions": [
+        {"js": "window.__tv1 = typeof window.__demo.tvLight === 'function' ? window.__demo.tvLight() : null"},
+        {"step": 30},
+        {"js": "window.__tv2 = typeof window.__demo.tvLight === 'function' ? window.__demo.tvLight() : null"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the TV glow light exists", "js": "typeof window.__demo.tvLight === 'function' && window.__demo.tvLight() !== null && window.__demo.tvLight().intensity > 0", "truthy": true},
+        {"label": "the TV glow colour drifts over simulated time", "js": "window.__tv1 !== null && window.__tv2 !== null && (Math.abs(window.__tv1.r - window.__tv2.r) + Math.abs(window.__tv1.g - window.__tv2.g) + Math.abs(window.__tv1.b - window.__tv2.b)) > 0.004", "truthy": true},
+        {"label": "the TV glow intensity drifts over simulated time", "js": "window.__tv1 !== null && window.__tv2 !== null && Math.abs(window.__tv1.intensity - window.__tv2.intensity) > 0.004", "truthy": true}
+      ],
+      "keep": true
+    }
+  ]
+}
