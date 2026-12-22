@@ -194,3 +194,6 @@
 2026-12-22T23:37:13.113Z	t014	phase	phase=implement-1;secs=2990;in=108168;out=73665;exit=0;steps=69;tools=96;ctxMax=175809;compactions=0;reasoning=0.82;tps=27.1;longestStep=723;firstEdit=1542;checks=7;checkSecs=82;ppTps=456;srvTps=28.2;drafted=80214;accepted=46290
 2026-12-22T23:37:54.769Z	t014	check	kind=verify;secs=42;views=35;code=0
 2026-12-22T23:37:54.769Z	t014	attempt-ended	n=1;result=pass;secs=2990;banked=0;out=scratch/checks/t014/verify-1
+2026-12-22T23:43:01.304Z	t014	phase	phase=verdict-1;secs=304;in=19162;out=7452;exit=0;steps=5;tools=7;ctxMax=26540;compactions=0;reasoning=0.83;tps=28.7;longestStep=217;checks=0;ppTps=485;srvTps=28.7;drafted=7158;accepted=3944
+2026-12-22T23:43:01.305Z	t014	verdict	n=1;result=accept
+2026-12-22T23:43:03.842Z	t014	accepted	attempt=1;secs=2990;est=2
