@@ -166,7 +166,8 @@ Read-only getters used by probes:
   `{active, leg, cycle, shake}`, `poe.extra()` → `{name, amount}` and
   `poe.choices()` (the chooser's picks, in order).
 - `philosophy()` → `{active, quoteIndex, wordIndex, wordCount, author,
-  quote}` (wordIndex is the word being "spoken", for ticker/mouth sync).
+  quote, total}` (wordIndex is the word being "spoken", for ticker/mouth
+  sync; total is the number of parsed quotes).
 - `ui()` → `{started, panelVisible, muted}`.
 
 Debug setters, for `js` actions in checks (never by probes):
