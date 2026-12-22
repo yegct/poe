@@ -1,0 +1,80 @@
+{
+  "views": [
+    {
+      "name": "philosophy-band",
+      "query": "behav=philosophy&quote=0",
+      "actions": [
+        {"step": 4},
+        {"js": "const P = () => window.__demo.philosophy ? window.__demo.philosophy() : {active: false, wordIndex: -1}; window.__w0 = P().wordIndex; window.__jMin = 1; window.__jMax = 0; for (let i = 0; i < 16; i++) { window.__demo.step(0.25); const j = window.__demo.poe.jaw().open; window.__jMin = Math.min(window.__jMin, j); window.__jMax = Math.max(window.__jMax, j); } window.__w1 = P().wordIndex;"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "a quote is being spoken", "js": "window.__demo.philosophy ? window.__demo.philosophy().active : null", "truthy": true},
+        {"label": "quote=0 plays line 0 of quotes.txt with its author parsed", "js": "(() => { if (!window.__demo.philosophy) return false; const p = window.__demo.philosophy(); return p.quoteIndex === 0 && p.author === 'Marcus Aurelius'; })()", "truthy": true},
+        {"label": "the spoken word index advances during the quote", "js": "window.__w1 - window.__w0", "min": 2},
+        {"label": "the jaw opens and closes while he speaks", "js": "window.__jMax - window.__jMin", "min": 0.3},
+        {"label": "the glasses are on for the quote", "js": "window.__demo.poe.glasses()", "truthy": true},
+        {"label": "the camera has glided in to the face close-up", "js": "(window.__demo.cameraInfo ? window.__demo.cameraInfo().shot : null)", "equals": "face"},
+        {"label": "the ticker band spans the width at the bottom of the screen", "js": "(() => { const el = document.getElementById('ticker'); if (!el) return 0; const r = el.getBoundingClientRect(); return (r.width >= 0.7 * innerWidth && r.top >= 0.6 * innerHeight) ? 1 : 0; })()", "truthy": true},
+        {"label": "the band shows the quote text", "js": "(() => { const el = document.getElementById('ticker'); if (!el || !window.__demo.philosophy) return false; const p = window.__demo.philosophy(); const t = el.textContent.replace(/\\s+/g, ' '); return t.includes(p.quote.replace(/\\s+/g, ' ')); })()", "truthy": true},
+        {"label": "the highlighted word is the word being spoken", "js": "(() => { if (!window.__demo.philosophy) return false; const p = window.__demo.philosophy(); const el = document.querySelector('#ticker .spoken'); return el ? el.textContent.trim() === p.quote.split(' ')[p.wordIndex] : false; })()", "truthy": true}
+      ],
+      "regions": [
+        {"label": "the quote band is drawn along the bottom",
+         "x0": 0.12, "y0": 0.86, "x1": 0.88, "y1": 0.99,
+         "meanMin": [8, 8, 8], "meanMax": [250, 250, 250]}
+      ],
+      "keep": true
+    },
+    {
+      "name": "philosophy-cycle",
+      "query": "behav=philosophy&quote=0&ui=0",
+      "actions": [
+        {"js": "window.__sess = []; window.__dur = -1; window.__wideAfter = false; (function () { const d = window.__demo; const P = () => d.philosophy ? d.philosophy() : {active: false, quoteIndex: -1}; let prevA = false, lastIdx = -1, ended = false, glOnAt = -1, glWas = false; for (let i = 0; i < 2400; i++) { d.step(0.5); const ph = P(); const gl = d.poe.glasses(); const t = d.time(); if (ph.active && !prevA && ph.quoteIndex !== lastIdx) { window.__sess.push(ph.quoteIndex); lastIdx = ph.quoteIndex; } if (!ph.active && prevA) ended = true; if (gl && !glWas && glOnAt < 0) glOnAt = t; if (glWas && !gl && glOnAt >= 0 && window.__dur < 0) window.__dur = t - glOnAt; if (ended && d.cameraInfo && d.cameraInfo().shot === 'wide') window.__wideAfter = true; glWas = gl; prevA = ph.active; } })()"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "all 111 quotes are parsed", "js": "window.__demo.philosophy ? window.__demo.philosophy().total : null", "equals": 111},
+        {"label": "philosopher mode runs again after the first quote", "js": "window.__sess.length", "min": 3},
+        {"label": "no quote repeats within the shown sessions", "js": "(() => { const s = window.__sess; return s.length === new Set(s).size; })()", "truthy": true},
+        {"label": "every session plays a line of quotes.txt", "js": "window.__sess.every(i => i >= 0 && i < 111)", "truthy": true},
+        {"label": "a quote takes about ten to twenty seconds", "js": "window.__dur", "min": 8},
+        {"label": "the camera pulls back to the wide shot after the quote", "js": "window.__wideAfter", "truthy": true}
+      ],
+      "keep": true
+    },
+    {
+      "name": "ticker-phone",
+      "device": "phone-portrait",
+      "query": "behav=philosophy&quote=0",
+      "actions": [
+        {"step": 6}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "a quote is being spoken on the phone", "js": "window.__demo.philosophy ? window.__demo.philosophy().active : null", "truthy": true},
+        {"label": "the band spans the width at the bottom and fits the window", "js": "(() => { const el = document.getElementById('ticker'); if (!el) return 0; const r = el.getBoundingClientRect(); return (r.width >= 0.75 * innerWidth && r.top >= 0.5 * innerHeight && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1) ? 1 : 0; })()", "truthy": true},
+        {"label": "the ticker text stays readable on a small screen", "js": "(() => { const el = document.getElementById('ticker'); return el ? parseFloat(getComputedStyle(el).fontSize) : 0; })()", "min": 12},
+        {"label": "the band shows the quote text", "js": "(() => { const el = document.getElementById('ticker'); if (!el || !window.__demo.philosophy) return false; const p = window.__demo.philosophy(); const t = el.textContent.replace(/\\s+/g, ' '); return t.includes(p.quote.replace(/\\s+/g, ' ')); })()", "truthy": true},
+        {"label": "the highlighted word is the word being spoken", "js": "(() => { if (!window.__demo.philosophy) return false; const p = window.__demo.philosophy(); const el = document.querySelector('#ticker .spoken'); return el ? el.textContent.trim() === p.quote.split(' ')[p.wordIndex] : false; })()", "truthy": true}
+      ],
+      "regions": [
+        {"label": "the quote band is drawn along the bottom of the phone screen",
+         "x0": 0.05, "y0": 0.87, "x1": 0.95, "y1": 0.99,
+         "meanMin": [8, 8, 8], "meanMax": [250, 250, 250]}
+      ]
+    },
+    {
+      "name": "author-tail",
+      "query": "behav=philosophy&quote=0",
+      "actions": [
+        {"js": "window.__authorSeen = false; window.__maxWord = -1; (function () { const d = window.__demo; let endedAt = -1; for (let i = 0; i < 90; i++) { d.step(0.5); if (!d.philosophy) break; const p = d.philosophy(); const el = document.getElementById('ticker'); if (el && p.author && el.textContent.includes(p.author)) window.__authorSeen = true; if (p.active) window.__maxWord = Math.max(window.__maxWord, p.wordIndex); if (!p.active && endedAt < 0) endedAt = i; if (endedAt >= 0 && i - endedAt > 6) break; } })()"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the author's name comes in after the quote", "js": "window.__authorSeen", "truthy": true},
+        {"label": "the whole quote is spoken word by word", "js": "window.__maxWord", "min": 5}
+      ]
+    }
+  ]
+}
