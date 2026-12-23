@@ -1,0 +1,150 @@
+{
+  "views": [
+    {
+      "name": "panel-run",
+      "actions": [
+        {"step": 0.5},
+        {"js": "window.__demo.debug.setPanelVisible && window.__demo.debug.setPanelVisible(true)"},
+        {"step": 0.5},
+        {"click": "#panel button[data-action=run]"},
+        {"step": 8}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the panel is visible after being shown", "js": "window.__demo.ui().panelVisible", "truthy": true},
+        {"label": "clicking the run button makes Poe run", "js": "window.__demo.poe.behavior()", "equals": "run"}
+      ],
+      "regions": [
+        {"label": "the room is still drawn in the middle", "x0": 0.3, "y0": 0.4, "x1": 0.7, "y1": 0.75, "minTexture": 0.02, "meanMin": [8, 8, 8]}
+      ],
+      "keep": true
+    },
+    {
+      "name": "panel-keys",
+      "actions": [
+        {"step": 0.5},
+        {"js": "window.__demo.debug.setBehavior('nap')"},
+        {"step": 2},
+        {"press": "Digit2"},
+        {"step": 10}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "pressing the run key makes Poe run", "js": "window.__demo.poe.behavior()", "equals": "run"}
+      ]
+    },
+    {
+      "name": "panel-toggle",
+      "actions": [
+        {"step": 0.5},
+        {"js": "window.__demo.debug.setPanelVisible && window.__demo.debug.setPanelVisible(true)"},
+        {"step": 0.3},
+        {"click": "#panel-toggle"},
+        {"step": 0.3},
+        {"js": "window.__t015_mid = window.__demo.ui().panelVisible"},
+        {"click": "#panel-toggle"},
+        {"step": 0.3},
+        {"js": "window.__t015_after = window.__demo.ui().panelVisible"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the toggle hides the panel", "js": "window.__t015_mid", "equals": false},
+        {"label": "the toggle shows the panel again", "js": "window.__t015_after", "equals": true},
+        {"label": "the panel element has size when shown", "js": "(() => { const p = document.getElementById('panel'); if (!p) return 'missing'; const r = p.getBoundingClientRect(); return (r.width > 20 && r.height > 20) ? 'ok' : 'no size'; })()", "equals": "ok"}
+      ]
+    },
+    {
+      "name": "panel-mute",
+      "actions": [
+        {"step": 0.5},
+        {"click": "#mute"},
+        {"step": 0.3},
+        {"js": "window.__t015_m1 = window.__demo.ui().muted"},
+        {"click": "#mute"},
+        {"step": 0.3},
+        {"js": "window.__t015_m2 = window.__demo.ui().muted"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "clicking mute mutes the sound", "js": "window.__t015_m1", "equals": true},
+        {"label": "clicking the mute button again unmutes", "js": "window.__t015_m2", "equals": false}
+      ]
+    },
+    {
+      "name": "panel-philosophy",
+      "actions": [
+        {"step": 0.5},
+        {"js": "window.__demo.debug.setPanelVisible && window.__demo.debug.setPanelVisible(true)"},
+        {"step": 0.3},
+        {"click": "#panel button[data-action=philosophy]"},
+        {"step": 4}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "clicking philosophise enters philosopher mode", "js": "window.__demo.philosophy().active", "truthy": true},
+        {"label": "the quote ticker is showing", "js": "(() => { const el = document.getElementById('ticker'); if (!el) return false; const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && parseFloat(s.opacity) > 0.05 && r.height > 4; })()", "equals": true}
+      ]
+    },
+    {
+      "name": "phone-panel",
+      "device": "phone-portrait",
+      "actions": [
+        {"step": 0.5},
+        {"js": "window.__demo.debug.setPanelVisible && window.__demo.debug.setPanelVisible(true)"},
+        {"step": 0.5},
+        {"tap": "#panel button[data-action=run]"},
+        {"step": 10}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "tapping the run button on a phone makes Poe run", "js": "window.__demo.poe.behavior()", "equals": "run"},
+        {"label": "panel buttons are at least 44px on the phone", "js": "(() => { const bs = document.querySelectorAll('#panel button'); if (!bs.length) return 'none'; for (const b of bs) { const st = getComputedStyle(b); if (st.display === 'none' || st.visibility === 'hidden') continue; const r = b.getBoundingClientRect(); if (r.width < 44 || r.height < 44) return 'too small ' + Math.round(r.width) + 'x' + Math.round(r.height); } return 'ok'; })()", "equals": "ok"},
+        {"label": "the panel fits inside the phone window", "js": "(() => { const p = document.getElementById('panel'); if (!p) return 'missing'; const r = p.getBoundingClientRect(); return (r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1) ? 'ok' : 'overflow'; })()", "equals": "ok"},
+        {"label": "the page does not scroll on the phone", "js": "document.documentElement.scrollWidth <= innerWidth + 1 && document.documentElement.scrollHeight <= innerHeight + 1", "truthy": true}
+      ],
+      "keep": true
+    },
+    {
+      "name": "phone-ticker",
+      "device": "phone-portrait",
+      "query": "behav=philosophy&quote=0",
+      "actions": [
+        {"step": 3},
+        {"js": "window.__demo.debug.setPanelVisible && window.__demo.debug.setPanelVisible(true)"},
+        {"step": 1},
+        {"tap": "#panel-toggle"},
+        {"step": 0.5},
+        {"js": "window.__t015_mid = window.__demo.ui().panelVisible"},
+        {"tap": "#panel-toggle"},
+        {"step": 0.5},
+        {"js": "window.__t015_after = window.__demo.ui().panelVisible"}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "the ticker is showing during philosopher mode", "js": "(() => { const el = document.getElementById('ticker'); if (!el) return false; const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && parseFloat(s.opacity) > 0.05 && r.height > 4; })()", "equals": true},
+        {"label": "the panel toggle hides the panel on a phone", "js": "window.__t015_mid", "equals": false},
+        {"label": "the panel toggle shows the panel again on a phone", "js": "window.__t015_after", "equals": true},
+        {"label": "the shown panel is clear of the ticker", "js": "(() => { const p = document.getElementById('panel'); const t = document.getElementById('ticker'); if (!p || !t) return 'missing'; const pr = p.getBoundingClientRect(); const tr = t.getBoundingClientRect(); const overlap = !(pr.right <= tr.left || pr.left >= tr.right || pr.bottom <= tr.top || pr.top >= tr.bottom); return overlap ? 'overlap' : 'clear'; })()", "equals": "clear"},
+        {"label": "the panel fits inside the phone window", "js": "(() => { const p = document.getElementById('panel'); if (!p) return 'missing'; const r = p.getBoundingClientRect(); return (r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1) ? 'ok' : 'overflow'; })()", "equals": "ok"}
+      ]
+    },
+    {
+      "name": "tablet-fit",
+      "device": "tablet-landscape",
+      "actions": [
+        {"step": 0.5},
+        {"js": "window.__demo.debug.setPanelVisible && window.__demo.debug.setPanelVisible(true)"},
+        {"step": 0.5},
+        {"tap": "#panel button[data-action=run]"},
+        {"step": 10}
+      ],
+      "probes": [
+        {"label": "demo is ready", "js": "window.__demo.ready", "truthy": true},
+        {"label": "tapping the run button on a tablet makes Poe run", "js": "window.__demo.poe.behavior()", "equals": "run"},
+        {"label": "panel buttons are at least 44px on the tablet", "js": "(() => { const bs = document.querySelectorAll('#panel button'); if (!bs.length) return 'none'; for (const b of bs) { const st = getComputedStyle(b); if (st.display === 'none' || st.visibility === 'hidden') continue; const r = b.getBoundingClientRect(); if (r.width < 44 || r.height < 44) return 'too small ' + Math.round(r.width) + 'x' + Math.round(r.height); } return 'ok'; })()", "equals": "ok"},
+        {"label": "the panel fits inside the tablet window", "js": "(() => { const p = document.getElementById('panel'); if (!p) return 'missing'; const r = p.getBoundingClientRect(); return (r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1) ? 'ok' : 'overflow'; })()", "equals": "ok"},
+        {"label": "the page does not scroll on the tablet", "js": "document.documentElement.scrollWidth <= innerWidth + 1 && document.documentElement.scrollHeight <= innerHeight + 1", "truthy": true}
+      ]
+    }
+  ]
+}
