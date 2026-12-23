@@ -1,0 +1,63 @@
+{
+  "views": [
+    {
+      "name": "room-evening",
+      "query": "",
+      "actions": [ {"step": 2} ]
+    },
+    {
+      "name": "face-showpiece",
+      "query": "cam=face&ui=0",
+      "actions": [ {"step": 1} ]
+    },
+    {
+      "name": "body-markings",
+      "query": "cam=body&ui=0",
+      "actions": [ {"step": 1} ]
+    },
+    {
+      "name": "philosopher-quote",
+      "query": "behav=philosophy&quote=0",
+      "actions": [
+        {"step": 5},
+        {"js": "for (let i = 0; i < 60 && window.__demo.poe.jaw().open < 0.45; i++) window.__demo.step(0.2);"}
+      ]
+    },
+    {
+      "name": "nap-couch",
+      "query": "behav=nap&cam=sofa&ui=0",
+      "actions": [ {"step": 12} ]
+    },
+    {
+      "name": "run-laps",
+      "query": "behav=run&cam=run&ui=0",
+      "actions": [ {"step": 7} ]
+    },
+    {
+      "name": "scratch-sit",
+      "query": "behav=scratch&cam=body&ui=0",
+      "actions": [
+        {"step": 1.5},
+        {"js": "for (let i = 0; i < 13; i++) window.__demo.step(0.5);"}
+      ]
+    },
+    {
+      "name": "big-stretch",
+      "query": "behav=stretch&cam=body&ui=0",
+      "actions": [
+        {"js": "for (let i = 0; i < 400; i++) { window.__demo.step(0.1); const e = window.__demo.poe.extra(); if (e && e.name === 'stretch' && e.amount > 0.9) break; }"}
+      ]
+    },
+    {
+      "name": "start-screen",
+      "query": "start=1",
+      "actions": [ {"step": 0.5} ]
+    },
+    {
+      "name": "phone-philosopher",
+      "device": "phone-portrait",
+      "query": "behav=philosophy&quote=0",
+      "actions": [ {"step": 6} ]
+    }
+  ]
+}

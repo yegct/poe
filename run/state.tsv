@@ -215,3 +215,6 @@
 2026-12-23T00:57:15.754Z	-	mobile-check	ok=1;problems=0;secs=7.4
 2026-12-23T01:04:05.875Z	-	phase	phase=final-review-1;secs=408;in=34528;out=9802;exit=0;steps=9;tools=14;ctxMax=42361;compactions=0;reasoning=0.82;tps=30.2;longestStep=102;checks=0;ppTps=449;srvTps=30.1;drafted=7878;accepted=4754
 2026-12-23T01:04:05.876Z	-	final-review	round=1;result=done
+2026-12-23T01:16:42.951Z	-	phase	phase=showcase;secs=757;in=57523;out=16660;exit=0;steps=40;tools=56;ctxMax=87689;compactions=0;reasoning=0.78;tps=27.5;longestStep=55;checks=2;checkSecs=54;ppTps=424;srvTps=30.3;drafted=16950;accepted=10541
+2026-12-23T01:16:51.896Z	-	check	kind=showcase;secs=9;views=10;code=0
+2026-12-23T01:16:51.899Z	-	showcase	ok=1
