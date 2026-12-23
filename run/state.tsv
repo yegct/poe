@@ -218,3 +218,6 @@
 2026-12-23T01:16:42.951Z	-	phase	phase=showcase;secs=757;in=57523;out=16660;exit=0;steps=40;tools=56;ctxMax=87689;compactions=0;reasoning=0.78;tps=27.5;longestStep=55;checks=2;checkSecs=54;ppTps=424;srvTps=30.3;drafted=16950;accepted=10541
 2026-12-23T01:16:51.896Z	-	check	kind=showcase;secs=9;views=10;code=0
 2026-12-23T01:16:51.899Z	-	showcase	ok=1
+2026-12-23T01:17:38.955Z	-	check	kind=final-build;secs=46;views=32;code=0
+2026-12-23T01:17:41.924Z	-	cdn-build	status=verified;bytes=149567;bundledBytes=1487563;secs=2.8
+2026-12-23T01:17:41.925Z	-	finished	frameMs=2.05;startup=0.7;finalCheck=ok

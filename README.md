@@ -10,7 +10,7 @@ task.
 ## This run
 
 - Branch `qwen4-35b/run-1`; implementation model `aillm/qwen4-35b`, every other session `aillm/qwen4-35b`; harness 789cb9b.
-- **In progress** (started 2026-12-21 18:00 MDT). `run/status.md` shows where it stands. To look at the demo as it is now: `harness build && xdg-open dist/index.html`.
+- **Finished** 2026-12-22 19:17 MDT. The demo is `build/index.html`: open it in a browser. To share it, `build/cdn/index.html` is a much smaller copy that loads three.js from a CDN (so it needs an internet connection). It also works on phones and tablets, with touch: to open it on one, serve the folder over your network (for example `python3 -m http.server -d build`, then open `http://<this computer>:8000/` on the phone). The run report is `run/report.md`; the model's chosen views are in `showcase/`.
 
 ## How the source is put together
 

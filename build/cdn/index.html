@@ -1,0 +1,4570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poe</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #101216;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+  /* The quote ticker (t012): a soft translucent band along the bottom. The
+     text scales with the viewport so it stays readable on a phone; the band
+     never catches pointer events and never scrolls the page. */
+  #ticker {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4;
+    overflow: hidden;
+    padding: 0.5em 0;
+    background: linear-gradient(
+      to top,
+      rgba(10, 11, 15, 0.72),
+      rgba(10, 11, 15, 0.42)
+    );
+    border-top: 1px solid rgba(233, 227, 213, 0.14);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(16px, 2.6vw, 22px);
+    line-height: 1.35;
+    color: #e9e3d5;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    touch-action: none;
+  }
+  #ticker.off {
+    opacity: 0 !important;
+  }
+  #ticker .track {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    will-change: transform;
+  }
+  #ticker .word.spoken {
+    color: #ffd98f;
+    text-shadow: 0 0 14px rgba(255, 205, 120, 0.45);
+  }
+  #ticker .author {
+    color: #c9c1af;
+    font-style: italic;
+  }
+  /* The start screen (t014): a full-viewport overlay over the dimmed room,
+     dismissed by any tap or click. Sized in viewport units so the text fits
+     a phone; it never scrolls and never catches browser gestures. */
+  #start {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7em;
+    padding: 1em;
+    box-sizing: border-box;
+    background: radial-gradient(
+      ellipse at 50% 42%,
+      rgba(26, 28, 36, 0.5),
+      rgba(8, 9, 13, 0.78)
+    );
+    color: #e9e3d5;
+    font-family: Georgia, 'Times New Roman', serif;
+    text-align: center;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #start h1 {
+    margin: 0;
+    font-size: clamp(30px, 7vw, 68px);
+    font-weight: 400;
+    letter-spacing: 0.05em;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
+  }
+  #start p {
+    margin: 0;
+    font-size: clamp(14px, 2.6vw, 21px);
+    font-style: italic;
+    color: #c9c1af;
+  }
+  /* The control panel (t015): a small unobtrusive cluster fixed to the top
+     right, clear of the ticker band along the bottom, so panel, ticker and
+     buttons fit the window in portrait and landscape without overlapping.
+     The dock (show/hide toggle + mute) is always visible; the panel of
+     behaviour buttons shows and hides below it. The buttons are thumb-
+     sized on coarse pointers; the cluster never scrolls the page. */
+  #dock,
+  #panel {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    z-index: 5;
+    display: flex;
+    gap: 6px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #dock {
+    flex-direction: row;
+  }
+  #panel {
+    top: 66px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #panel.hidden {
+    display: none;
+  }
+  #dock button,
+  #panel button {
+    box-sizing: border-box;
+    min-width: 46px;
+    min-height: 46px;
+    padding: 6px 10px;
+    border: 1px solid rgba(233, 227, 213, 0.22);
+    border-radius: 10px;
+    background: rgba(14, 16, 21, 0.55);
+    color: #e9e3d5;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 14px;
+    line-height: 1.15;
+    text-align: center;
+    cursor: pointer;
+    touch-action: none;
+  }
+  #dock button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+  }
+  #dock svg {
+    display: block;
+    width: 1.4em;
+    height: 1.4em;
+  }
+  #dock button:active,
+  #panel button:active {
+    background: rgba(72, 66, 52, 0.72);
+  }
+  #panel button:focus-visible,
+  #dock button:focus-visible {
+    outline: 2px solid #ffd98f;
+    outline-offset: 1px;
+  }
+  @media (pointer: coarse) {
+    #dock button {
+      min-width: 48px;
+      min-height: 48px;
+    }
+    #panel button {
+      min-width: 52px;
+      min-height: 52px;
+      font-size: 15px;
+    }
+  }
+</style>
+</head>
+<body>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  },
+  "integrity": {
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "sha384-drH6BueSlcvoXCwAqWkNJvXwu2Ax3mnGOmZnIXaomedIw+uXSP9Bf/XIUINgLUW+",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js": "sha384-T/E3B9AvPtLn5PKD7aTSFqizQcA4kHDfU0lub7u0fvM4w9BMGcSb3yI7r5LqMAMn",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js": "sha384-/H49oz0ZtMgJNgMZ+OhhuMuKBOsaiC3kY0/PZSvgJJXAOJJwmSBJjzlV5lJul3MB",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/geometries/RoundedBoxGeometry.js": "sha384-gHmgcgYfabbVCqiNiLLSop7dMvxAqZsQsjokoDYKyrHmCD5jCPvDvFaXaAkHtTfM",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/utils/BufferGeometryUtils.js": "sha384-NArny884Zj3HwjLRjeY1kbfLZnAHIElzho3N71FW0eMGxxBT+QuLEiSnSgpSaBXh"
+  }
+}
+</script>
+<script type="module">
+// src/main.js
+import * as THREE14 from "three";
+
+// src/sim.js
+var SEED = 6221086;
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a = a + 1831565813 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+var Clock = class {
+  constructor() {
+    this.t = 0;
+    this.rng = mulberry32(SEED);
+  }
+  advance(dt) {
+    this.t += dt;
+  }
+  reset() {
+    this.t = 0;
+    this.rng = mulberry32(SEED);
+  }
+};
+
+// src/room.js
+import * as THREE from "three";
+function makeTexture(size, draw, { repeat = null, aniso = 1 } = {}) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  draw(canvas.getContext("2d"), size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  if (repeat) {
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeat[0], repeat[1]);
+  }
+  tex.anisotropy = aniso;
+  return tex;
+}
+function speckle(ctx, s, rnd, count, alpha) {
+  for (let i = 0; i < count; i++) {
+    const x = rnd() * s;
+    const y = rnd() * s;
+    const dark = rnd() < 0.5;
+    ctx.fillStyle = dark ? `rgba(20,12,6,${alpha * (0.4 + rnd() * 0.6)})` : `rgba(235,215,185,${alpha * (0.3 + rnd() * 0.5)})`;
+    ctx.fillRect(x, y, 1 + rnd(), 1 + rnd());
+  }
+}
+function drawWood(ctx, s) {
+  const rnd = mulberry32(5351395);
+  ctx.fillStyle = "#5c452f";
+  ctx.fillRect(0, 0, s, s);
+  const rows = 8;
+  const rowH = s / rows;
+  const plankW = s / 2;
+  const shades = [];
+  for (let i = 0; i < rows * 2; i++) shades.push(0.88 + rnd() * 0.22);
+  for (let r = 0; r < rows; r++) {
+    const offset = r % 2 * plankW * 0.5;
+    for (let k = -1; k <= 2; k++) {
+      const pi = (k % 2 + 2) % 2;
+      const shade = shades[r * 2 + pi];
+      const x = offset + k * plankW;
+      const base = [116 * shade, 88 * shade, 60 * shade];
+      ctx.fillStyle = `rgb(${base[0] | 0},${base[1] | 0},${base[2] | 0})`;
+      ctx.fillRect(x + 1, r * rowH + 1, plankW - 2, rowH - 2);
+      const grain = mulberry32(40503 + r * 31 + pi * 7);
+      for (let g = 0; g < 8; g++) {
+        const gy = r * rowH + 4 + grain() * (rowH - 8);
+        const dark = grain() < 0.62;
+        const a = 0.05 + grain() * 0.1;
+        ctx.strokeStyle = dark ? `rgba(42,28,15,${a})` : `rgba(224,196,158,${a * 0.7})`;
+        ctx.lineWidth = 0.6 + grain() * 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x + 2, gy);
+        ctx.quadraticCurveTo(
+          x + plankW / 2,
+          gy + (grain() - 0.5) * 4,
+          x + plankW - 2,
+          gy + (grain() - 0.5) * 2
+        );
+        ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(28,18,10,0.55)";
+      ctx.fillRect(x, r * rowH + 1, 1.5, rowH - 2);
+    }
+    ctx.fillStyle = "rgba(28,18,10,0.5)";
+    ctx.fillRect(0, r * rowH, s, 1.5);
+  }
+  speckle(ctx, s, rnd, 2400, 0.05);
+}
+function drawRug(ctx, s) {
+  const rnd = mulberry32(2890725);
+  ctx.fillStyle = "#6e3a30";
+  ctx.fillRect(0, 0, s, s);
+  const cell = 8;
+  const block = cell * 2;
+  const base = [122, 63, 50];
+  for (let y = 0; y < s; y += cell) {
+    for (let x = 0; x < s; x += cell) {
+      const horiz = (Math.floor(x / block) + Math.floor(y / block)) % 2 === 0;
+      const shade = 0.82 + rnd() * 0.36;
+      let c = [base[0] * shade, base[1] * shade, base[2] * shade];
+      const tint = rnd();
+      if (tint < 0.12) c = [c[0] * 1.25 + 20, c[1] * 1.05, c[2] * 0.8];
+      else if (tint < 0.22) c = [c[0] * 0.8, c[1] * 0.75, c[2] * 0.85];
+      ctx.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+      ctx.fillRect(x, y, cell, cell);
+      ctx.strokeStyle = `rgba(240,205,170,${0.05 + rnd() * 0.07})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (horiz) {
+        ctx.moveTo(x + 1, y + cell * 0.3);
+        ctx.lineTo(x + cell - 1, y + cell * 0.3);
+        ctx.moveTo(x + 1, y + cell * 0.7);
+        ctx.lineTo(x + cell - 1, y + cell * 0.7);
+      } else {
+        ctx.moveTo(x + cell * 0.3, y + 1);
+        ctx.lineTo(x + cell * 0.3, y + cell - 1);
+        ctx.moveTo(x + cell * 0.7, y + 1);
+        ctx.lineTo(x + cell * 0.7, y + cell - 1);
+      }
+      ctx.stroke();
+      ctx.fillStyle = "rgba(30,14,10,0.35)";
+      if (horiz) {
+        ctx.fillRect(x, y + cell - 1, cell, 1);
+        ctx.fillRect(x + cell - 1, y, 1, cell);
+      } else {
+        ctx.fillRect(x, y, cell, 1);
+        ctx.fillRect(x + cell - 1, y, 1, cell);
+      }
+    }
+  }
+  ctx.strokeStyle = "#c1955f";
+  ctx.lineWidth = 22;
+  ctx.strokeRect(21, 21, s - 42, s - 42);
+  ctx.strokeStyle = "rgba(120,80,40,0.35)";
+  ctx.lineWidth = 2;
+  for (let i = -s; i < s; i += 7) {
+    ctx.beginPath();
+    ctx.moveTo(i, 10);
+    ctx.lineTo(i + 22, 32);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "#33201b";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(38, 38, s - 76, s - 76);
+  ctx.strokeStyle = "#d8c39a";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(46, 46, s - 92, s - 92);
+  speckle(ctx, s, rnd, 5200, 0.06);
+}
+function drawPlaster(ctx, s) {
+  const rnd = mulberry32(7844769);
+  ctx.fillStyle = "#8f8577";
+  ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 14; i++) {
+    const x = s * (0.15 + rnd() * 0.7);
+    const y = s * (0.15 + rnd() * 0.7);
+    const r = s * (0.08 + rnd() * 0.16);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const a = 0.015 + rnd() * 0.025;
+    g.addColorStop(0, rnd() < 0.5 ? `rgba(255,244,225,${a})` : `rgba(40,34,26,${a})`);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  const img = ctx.getImageData(0, 0, s, s);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rnd() - 0.5) * 6;
+    d[i] += n;
+    d[i + 1] += n;
+    d[i + 2] += n;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function buildRoom(scene2, renderer2) {
+  const aniso = renderer2.capabilities.getMaxAnisotropy();
+  const woodTex = makeTexture(512, drawWood, { repeat: [9, 9], aniso });
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 18),
+    new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.72 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(2, 0, 2);
+  floor.receiveShadow = true;
+  scene2.add(floor);
+  const plasterTex = makeTexture(256, drawPlaster, { repeat: [6, 2], aniso });
+  const wallMat = new THREE.MeshStandardMaterial({
+    map: plasterTex,
+    roughness: 0.96
+  });
+  const backWall = new THREE.Mesh(new THREE.PlaneGeometry(18, 6), wallMat);
+  backWall.position.set(2, 3, -3.5);
+  backWall.receiveShadow = true;
+  scene2.add(backWall);
+  const sideWall = new THREE.Mesh(new THREE.PlaneGeometry(18, 6), wallMat);
+  sideWall.rotation.y = Math.PI / 2;
+  sideWall.position.set(-3.5, 3, 2);
+  sideWall.receiveShadow = true;
+  scene2.add(sideWall);
+  const rugTex = makeTexture(512, drawRug, { aniso });
+  const rugTop = new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.95 });
+  const rugSide = new THREE.MeshStandardMaterial({ color: 4531743, roughness: 1 });
+  const rug = new THREE.Mesh(
+    new THREE.BoxGeometry(3.6, 0.04, 2.6),
+    [rugSide, rugSide, rugTop, rugSide, rugSide, rugSide]
+  );
+  rug.position.set(0.15, 0.02, 0.85);
+  rug.rotation.y = -0.05;
+  rug.receiveShadow = true;
+  scene2.add(rug);
+  const rugTextured = !!(rugTop.map && rugTop.map.isCanvasTexture && rugTop.map.image instanceof HTMLCanvasElement);
+  return {
+    info() {
+      return {
+        floor: !!floor.parent,
+        walls: (backWall.parent ? 1 : 0) + (sideWall.parent ? 1 : 0),
+        rug: !!rug.parent,
+        rugTextured
+      };
+    }
+  };
+}
+
+// src/lighting.js
+import * as THREE2 from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+function buildLighting(scene2, renderer2) {
+  renderer2.shadowMap.enabled = true;
+  renderer2.shadowMap.type = THREE2.PCFShadowMap;
+  const hemi = new THREE2.HemisphereLight(2897232, 1905934, 0.3);
+  scene2.add(hemi);
+  const key = new THREE2.PointLight(16757096, 24, 0, 2);
+  key.position.set(-1.2, 3, -1.6);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.near = 0.3;
+  key.shadow.camera.far = 18;
+  key.shadow.bias = -4e-3;
+  key.shadow.normalBias = 0.02;
+  key.userData.lamp = true;
+  scene2.add(key);
+  const lamp2 = new THREE2.PointLight(16752212, 4, 0, 2);
+  lamp2.position.set(3, 1.6, -1.6);
+  lamp2.userData.lamp = true;
+  scene2.add(lamp2);
+  const tv = new THREE2.PointLight(8956671, 12, 0, 2);
+  tv.position.set(6.5, 1, 1);
+  scene2.add(tv);
+  const pmrem = new THREE2.PMREMGenerator(renderer2);
+  const envScene = new RoomEnvironment();
+  scene2.environment = pmrem.fromScene(envScene, 0.04).texture;
+  scene2.environmentIntensity = 0.16;
+  envScene.dispose();
+  pmrem.dispose();
+  const TV_COOL = { r: 0.38, g: 0.56, b: 1 };
+  const TV_WARM = { r: 1, g: 0.6, b: 0.32 };
+  const TV_TEAL = { r: 0.4, g: 0.95, b: 0.76 };
+  function update(t) {
+    const w1 = 0.5 + 0.5 * Math.sin(t * 0.041 + 1.3);
+    const w2 = 0.5 + 0.5 * Math.sin(t * 0.067 + 4);
+    const w3 = 0.5 + 0.5 * Math.sin(t * 0.029 + 2.2);
+    const sum = w1 + w2 + w3;
+    tv.color.setRGB(
+      (TV_COOL.r * w1 + TV_WARM.r * w2 + TV_TEAL.r * w3) / sum,
+      (TV_COOL.g * w1 + TV_WARM.g * w2 + TV_TEAL.g * w3) / sum,
+      (TV_COOL.b * w1 + TV_WARM.b * w2 + TV_TEAL.b * w3) / sum
+    );
+    let intensity = 12 + 4.5 * Math.sin(t * 0.083 + 0.8) + 2.5 * Math.sin(t * 0.037 + 2.9);
+    intensity *= 1 + 0.03 * Math.sin(t * 5.1) * Math.sin(t * 1.7 + 1);
+    tv.intensity = intensity;
+  }
+  update(0);
+  return {
+    update,
+    tvLight() {
+      return { r: tv.color.r, g: tv.color.g, b: tv.color.b, intensity: tv.intensity };
+    },
+    info() {
+      let shadowCasters = 0;
+      let lamps = 0;
+      scene2.traverse((o) => {
+        if (o.isLight) {
+          if (o.castShadow) shadowCasters++;
+          if (o.userData.lamp) lamps++;
+        }
+      });
+      return {
+        aces: renderer2.toneMapping === THREE2.ACESFilmicToneMapping,
+        shadows: renderer2.shadowMap.enabled,
+        pcf: renderer2.shadowMap.type === THREE2.PCFShadowMap,
+        env: !!scene2.environment,
+        hemi: !!hemi.parent,
+        shadowCasters,
+        lamps
+      };
+    }
+  };
+}
+
+// src/furniture.js
+import * as THREE3 from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+function drawFabric(ctx, s, base, seed) {
+  const rnd = mulberry32(seed);
+  const t = s / 40;
+  ctx.fillStyle = `rgb(${base[0]},${base[1]},${base[2]})`;
+  ctx.fillRect(0, 0, s, s);
+  for (let y = 0; y < s; y += t) {
+    for (let x = 0; x < s; x += t) {
+      const horiz = (x / t + y / t) % 2 === 0;
+      const j = 0.93 + rnd() * 0.14;
+      const lift = horiz ? 1.045 : 0.955;
+      const c = [
+        Math.min(255, base[0] * j * lift),
+        Math.min(255, base[1] * j * lift),
+        Math.min(255, base[2] * j * lift)
+      ];
+      ctx.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+      ctx.fillRect(x, y, t, t);
+      ctx.strokeStyle = `rgba(255,244,224,${0.04 + rnd() * 0.05})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (horiz) {
+        ctx.moveTo(x + 1, y + t * 0.3);
+        ctx.lineTo(x + t - 1, y + t * 0.3);
+        ctx.moveTo(x + 1, y + t * 0.7);
+        ctx.lineTo(x + t - 1, y + t * 0.7);
+      } else {
+        ctx.moveTo(x + t * 0.3, y + 1);
+        ctx.lineTo(x + t * 0.3, y + t - 1);
+        ctx.moveTo(x + t * 0.7, y + 1);
+        ctx.lineTo(x + t * 0.7, y + t - 1);
+      }
+      ctx.stroke();
+      ctx.fillStyle = "rgba(10,8,6,0.22)";
+      if (horiz) {
+        ctx.fillRect(x, y + t - 1, t, 1);
+        ctx.fillRect(x + t - 1, y, 1, t);
+      } else {
+        ctx.fillRect(x, y, t, 1);
+        ctx.fillRect(x + t - 1, y, 1, t);
+      }
+    }
+  }
+  const img = ctx.getImageData(0, 0, s, s);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rnd() - 0.5) * 7;
+    d[i] += n;
+    d[i + 1] += n;
+    d[i + 2] += n;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function makeFabricTexture(hex, seed, aniso) {
+  const size = 240;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  drawFabric(
+    canvas.getContext("2d"),
+    size,
+    [hex >> 16 & 255, hex >> 8 & 255, hex & 255],
+    seed
+  );
+  const tex = new THREE3.CanvasTexture(canvas);
+  tex.colorSpace = THREE3.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE3.RepeatWrapping;
+  tex.anisotropy = aniso;
+  return tex;
+}
+function weaveUV(geo, scale) {
+  const pos = geo.attributes.position;
+  const nor = geo.attributes.normal;
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    const nx = Math.abs(nor.getX(i));
+    const ny = Math.abs(nor.getY(i));
+    const nz = Math.abs(nor.getZ(i));
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    let u, v;
+    if (nx >= ny && nx >= nz) {
+      u = z;
+      v = y;
+    } else if (ny >= nz) {
+      u = x;
+      v = z;
+    } else {
+      u = x;
+      v = y;
+    }
+    uv.setXY(i, u * scale, v * scale);
+  }
+  uv.needsUpdate = true;
+}
+var TILE = 0.3;
+function buildFurniture(scene2, renderer2) {
+  const aniso = renderer2.capabilities.getMaxAnisotropy();
+  const group = new THREE3.Group();
+  scene2.add(group);
+  function fabricMat(hex, seed) {
+    return new THREE3.MeshStandardMaterial({
+      map: makeFabricTexture(hex, seed, aniso),
+      roughness: 0.95,
+      metalness: 0
+    });
+  }
+  function rbox(w, h, d, r) {
+    const g = new RoundedBoxGeometry(w, h, d, 2, r);
+    weaveUV(g, 1 / TILE);
+    return g;
+  }
+  const woodMat = new THREE3.MeshStandardMaterial({
+    color: 6045992,
+    roughness: 0.6
+  });
+  const COUCH = { x: 0.4, z: -2.9 };
+  const couch = new THREE3.Group();
+  couch.position.set(COUCH.x, 0, COUCH.z);
+  group.add(couch);
+  const couchFabric = fabricMat(6714719, 2046545);
+  const footGeo = new THREE3.CylinderGeometry(0.035, 0.028, 0.09, 12);
+  for (const [fx, fz] of [
+    [-1, -0.38],
+    [1, -0.38],
+    [-1, 0.38],
+    [1, 0.38]
+  ]) {
+    const foot = new THREE3.Mesh(footGeo, woodMat);
+    foot.position.set(fx, 0.045, fz);
+    couch.add(foot);
+  }
+  const base = new THREE3.Mesh(rbox(2.2, 0.28, 0.95, 0.06), couchFabric);
+  base.position.set(0, 0.23, 0);
+  couch.add(base);
+  for (const ax of [-0.98, 0.98]) {
+    const arm = new THREE3.Mesh(rbox(0.24, 0.36, 0.95, 0.09), couchFabric);
+    arm.position.set(ax, 0.55, 0);
+    couch.add(arm);
+  }
+  const backrest = new THREE3.Mesh(rbox(2.2, 0.56, 0.22, 0.06), couchFabric);
+  backrest.position.set(0, 0.65, -0.365);
+  couch.add(backrest);
+  const seatGeo = rbox(1.02, 0.17, 0.66, 0.06);
+  const cushions = [];
+  for (const cx of [-0.52, 0.52]) {
+    const seat = new THREE3.Mesh(seatGeo, couchFabric);
+    seat.position.set(cx, 0.455, 0.09);
+    couch.add(seat);
+    cushions.push(seat);
+  }
+  const backGeo = rbox(1.02, 0.44, 0.16, 0.06);
+  for (const cx of [-0.52, 0.52]) {
+    const back = new THREE3.Mesh(backGeo, couchFabric);
+    back.position.set(cx, 0.73, -0.21);
+    back.rotation.x = -0.14;
+    couch.add(back);
+    cushions.push(back);
+  }
+  const pillowGeo = rbox(0.42, 0.42, 0.14, 0.07);
+  const pillowA = new THREE3.Mesh(pillowGeo, fabricMat(13615264, 20931));
+  pillowA.position.set(-0.55, 0.71, -0.13);
+  pillowA.rotation.set(-0.18, 0.1, 0.26);
+  couch.add(pillowA);
+  cushions.push(pillowA);
+  const pillowB = new THREE3.Mesh(pillowGeo, fabricMat(11034431, 30674));
+  pillowB.position.set(0.72, 0.71, -0.13);
+  pillowB.rotation.set(-0.18, -0.12, -0.3);
+  couch.add(pillowB);
+  cushions.push(pillowB);
+  const throwMat = fabricMat(3683375, 11158);
+  const throwTop = new THREE3.Mesh(rbox(0.34, 0.08, 0.78, 0.035), throwMat);
+  throwTop.position.set(-0.98, 0.75, 0.02);
+  throwTop.rotation.set(0.02, 0, 0.05);
+  couch.add(throwTop);
+  const throwHang = new THREE3.Mesh(rbox(0.06, 0.66, 0.62, 0.03), throwMat);
+  throwHang.position.set(-1.125, 0.43, 0.04);
+  throwHang.rotation.z = 0.05;
+  throwHang.rotation.x = -0.05;
+  couch.add(throwHang);
+  const OTTOMAN = { x: 0.15, z: 1.15 };
+  const ottomanTex = makeFabricTexture(13483415, 25761, aniso);
+  ottomanTex.repeat.set(10, 4);
+  const ottomanFabric = new THREE3.MeshStandardMaterial({
+    map: ottomanTex,
+    roughness: 0.95,
+    metalness: 0
+  });
+  const profile = [
+    new THREE3.Vector2(2e-3, 0),
+    new THREE3.Vector2(0.3, 0),
+    new THREE3.Vector2(0.44, 0.02),
+    new THREE3.Vector2(0.5, 0.1),
+    new THREE3.Vector2(0.5, 0.3),
+    new THREE3.Vector2(0.465, 0.4),
+    new THREE3.Vector2(0.34, 0.45),
+    new THREE3.Vector2(0.16, 0.465),
+    new THREE3.Vector2(2e-3, 0.47)
+  ];
+  const ottoman = new THREE3.Mesh(new THREE3.LatheGeometry(profile, 48), ottomanFabric);
+  ottoman.position.set(OTTOMAN.x, 0.04, OTTOMAN.z);
+  group.add(ottoman);
+  const TABLE = { x: 1.85, z: -2.7 };
+  const table = new THREE3.Group();
+  table.position.set(TABLE.x, 0, TABLE.z);
+  group.add(table);
+  const tableTop = new THREE3.Mesh(
+    new THREE3.CylinderGeometry(0.28, 0.28, 0.035, 28),
+    woodMat
+  );
+  tableTop.position.y = 0.5325;
+  table.add(tableTop);
+  const pedestal = new THREE3.Mesh(
+    new THREE3.CylinderGeometry(0.045, 0.05, 0.485, 14),
+    woodMat
+  );
+  pedestal.position.y = 0.2725;
+  table.add(pedestal);
+  const tableFoot = new THREE3.Mesh(
+    new THREE3.CylinderGeometry(0.17, 0.18, 0.03, 20),
+    woodMat
+  );
+  tableFoot.position.y = 0.015;
+  table.add(tableFoot);
+  const book = new THREE3.Group();
+  book.position.set(-0.05, 0.55, -0.08);
+  book.rotation.y = 0.35;
+  table.add(book);
+  const coverMat = new THREE3.MeshStandardMaterial({
+    color: 8141364,
+    roughness: 0.7
+  });
+  const pageMat = new THREE3.MeshStandardMaterial({
+    color: 15326402,
+    roughness: 0.9
+  });
+  const coverGeo = new THREE3.BoxGeometry(0.24, 0.012, 0.17);
+  const coverBottom = new THREE3.Mesh(coverGeo, coverMat);
+  coverBottom.position.y = 6e-3;
+  book.add(coverBottom);
+  const pages = new THREE3.Mesh(new THREE3.BoxGeometry(0.225, 0.03, 0.155), pageMat);
+  pages.position.y = 0.027;
+  book.add(pages);
+  const coverTop = new THREE3.Mesh(coverGeo, coverMat);
+  coverTop.position.y = 0.048;
+  book.add(coverTop);
+  const mug = new THREE3.Group();
+  mug.position.set(0.14, 0.55, 0.12);
+  table.add(mug);
+  const mugMat = new THREE3.MeshStandardMaterial({
+    color: 8231567,
+    roughness: 0.35
+  });
+  const mugBody = new THREE3.Mesh(
+    new THREE3.CylinderGeometry(0.042, 0.038, 0.095, 20),
+    mugMat
+  );
+  mugBody.position.y = 0.0475;
+  mug.add(mugBody);
+  const mugHandle = new THREE3.Mesh(
+    new THREE3.TorusGeometry(0.028, 8e-3, 10, 24),
+    mugMat
+  );
+  mugHandle.position.set(0.05, 0.052, 0);
+  mugHandle.rotation.y = Math.PI / 2;
+  mug.add(mugHandle);
+  const coffee = new THREE3.Mesh(
+    new THREE3.CylinderGeometry(0.036, 0.036, 4e-3, 20),
+    new THREE3.MeshStandardMaterial({ color: 2759184, roughness: 0.25 })
+  );
+  coffee.position.y = 0.092;
+  mug.add(coffee);
+  const ball = new THREE3.Mesh(
+    new THREE3.SphereGeometry(0.085, 24, 18),
+    new THREE3.MeshStandardMaterial({ color: 11911502, roughness: 0.5 })
+  );
+  ball.position.set(1.6, 0.125, 1.85);
+  ball.castShadow = true;
+  group.add(ball);
+  group.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  const isFabric = (m) => !!(m.map && m.map.isCanvasTexture && m.map.image instanceof HTMLCanvasElement);
+  return {
+    // Static camera presets for the checks; main.js applies them by URL.
+    presets: {
+      sofa: { pos: [COUCH.x, 1.2, -0.3], target: [COUCH.x, 0.48, COUCH.z] },
+      // From the front-right: the open side of the room shell stays out of
+      // frame and the rug fills the background.
+      ottoman: { pos: [0.9, 0.95, 2.9], target: [OTTOMAN.x, 0.28, OTTOMAN.z] }
+    },
+    // World centre of the ottoman (t008): what the run laps around.
+    ottomanAt: () => ({ x: OTTOMAN.x, z: OTTOMAN.z }),
+    // World spots for the nap (t009): a point on the seat-cushion top the
+    // dog's root rests on, and a spot on the floor in front of the couch.
+    napSpots: () => ({
+      seat: { x: COUCH.x - 0.18, y: 0.55, z: COUCH.z + 0.15 },
+      front: { x: COUCH.x, z: COUCH.z + 1.1 }
+    }),
+    info() {
+      let receiveShadows = true;
+      group.traverse((o) => {
+        if (o.isMesh && !o.receiveShadow) receiveShadows = false;
+      });
+      return {
+        couch: !!couch.parent,
+        cushions: cushions.length,
+        throw: !!throwTop.parent && !!throwHang.parent,
+        ottoman: !!ottoman.parent,
+        sideTable: !!table.parent,
+        book: !!book.parent,
+        mug: !!mug.parent,
+        ball: !!ball.parent,
+        couchFabric: isFabric(couchFabric),
+        ottomanFabric: isFabric(ottomanFabric),
+        ottomanAt: { x: OTTOMAN.x, z: OTTOMAN.z },
+        receiveShadows
+      };
+    }
+  };
+}
+
+// src/dog/model.js
+import * as THREE12 from "three";
+
+// src/dog/face.js
+import * as THREE5 from "three";
+
+// src/dog/faceparts.js
+import * as THREE4 from "three";
+var clamp01 = (t) => Math.min(1, Math.max(0, t));
+var smooth01 = (t) => {
+  t = clamp01(t);
+  return t * t * (3 - 2 * t);
+};
+var bump = (x, c, s) => Math.exp(-(((x - c) / s) ** 2));
+var EAR_OUTER = new THREE4.Color(11572344);
+var EAR_TIP = new THREE4.Color(8676428);
+var EAR_INNER = new THREE4.Color(8214088);
+function skullBump(x, y, z) {
+  let r = 0;
+  r += 0.055 * bump(x, 0.42, 0.3) * bump(y, 0.46, 0.32) * bump(z, 0.76, 0.42);
+  r += 0.055 * bump(x, -0.42, 0.3) * bump(y, 0.46, 0.32) * bump(z, 0.76, 0.42);
+  r += 0.035 * bump(y, -0.1, 0.28) * bump(z, 0.88, 0.3) * bump(x, 0, 0.5);
+  r += 0.09 * bump(x, 0.7, 0.4) * bump(y, -0.25, 0.45) * bump(z, 0.5, 0.5);
+  r += 0.09 * bump(x, -0.7, 0.4) * bump(y, -0.25, 0.45) * bump(z, 0.5, 0.5);
+  r -= 0.07 * smooth01((y - 0.45) / 0.55);
+  r -= 0.02 * Math.exp(-((x / 0.11) ** 2)) * smooth01(z) * smooth01(y + 0.3);
+  r -= 0.03 * bump(x, 0.14, 0.08) * bump(y, 0.4, 0.2) * smooth01(z);
+  r -= 0.03 * bump(x, -0.14, 0.08) * bump(y, 0.4, 0.2) * smooth01(z);
+  r -= 0.022 * bump(y, 0.55, 0.12) * smooth01((z - 0.3) / 0.5);
+  return r;
+}
+function deformSkull(geo) {
+  const pos = geo.attributes.position;
+  const v = new THREE4.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const r = 1 + skullBump(v.x, v.y, v.z);
+    pos.setXYZ(i, v.x * r, v.y * r, v.z * r);
+  }
+  geo.scale(0.15, 0.133, 0.152);
+  geo.computeVertexNormals();
+}
+function muzzleBump(x, y, z) {
+  let r = 0;
+  r -= 0.075 * bump(y, -0.78, 0.13) * smooth01((z - 0.1) / 0.5);
+  return r;
+}
+function deformMuzzle(geo) {
+  const pos = geo.attributes.position;
+  const v = new THREE4.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const front = smooth01((v.z - 0.05) / 0.95);
+    const boxy = smooth01((v.z - 0.35) / 0.65);
+    const x = v.x * (1 + 0.26 * front + 0.14 * boxy);
+    const y = v.y * (1 - 0.13 * smooth01(v.y) - 0.11 * smooth01(-v.y));
+    const r = 1 + muzzleBump(x, y, v.z);
+    pos.setXYZ(i, x * r, y * r, v.z * r);
+  }
+  geo.scale(0.083, 0.074, 0.112);
+  geo.computeVertexNormals();
+}
+function muzzlePoint(dir, lift = 0) {
+  const v = new THREE4.Vector3(...dir).normalize();
+  const front = smooth01((v.z - 0.05) / 0.95);
+  const boxy = smooth01((v.z - 0.35) / 0.65);
+  const x = v.x * (1 + 0.26 * front + 0.14 * boxy);
+  const y = v.y * (1 - 0.13 * smooth01(v.y) - 0.11 * smooth01(-v.y));
+  const r = 1 + muzzleBump(x, y, v.z) + lift;
+  return new THREE4.Vector3(x * r * 0.083, y * r * 0.074, v.z * r * 0.112);
+}
+function muzzleArc(dirs, lift = 0) {
+  return new THREE4.CatmullRomCurve3(dirs.map((d) => muzzlePoint(d, lift)));
+}
+function deformNose(geo) {
+  const pos = geo.attributes.position;
+  const v = new THREE4.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const { x, y, z } = v;
+    let r = 1;
+    r -= 0.2 * bump(x, 0.34, 0.14) * bump(y, -0.22, 0.3) * smooth01(z);
+    r -= 0.2 * bump(x, -0.34, 0.14) * bump(y, -0.22, 0.3) * smooth01(z);
+    r -= 0.05 * Math.exp(-((x / 0.22) ** 2)) * smooth01(y) * smooth01(z);
+    let yy = y * r;
+    if (yy < 0) yy *= 0.85;
+    pos.setXYZ(i, x * r, yy, z * r);
+  }
+  geo.scale(0.061, 0.045, 0.046);
+  geo.computeVertexNormals();
+}
+var SKULL_R = { x: 0.15, y: 0.133, z: 0.152 };
+function skullPoint(dir, factor = 1) {
+  const d = new THREE4.Vector3(...dir).normalize();
+  return new THREE4.Vector3(
+    d.x * SKULL_R.x * factor,
+    d.y * SKULL_R.y * factor,
+    d.z * SKULL_R.z * factor
+  );
+}
+function surfaceArc(centre, spread, lift = 4e-3) {
+  const c = new THREE4.Vector3(...centre).normalize();
+  const h = new THREE4.Vector3().crossVectors(c, new THREE4.Vector3(0, 1, 0)).normalize();
+  const pts = [];
+  for (let i = 0; i <= 6; i++) {
+    const phi = -spread + 2 * spread * i / 6;
+    const d = c.clone().multiplyScalar(Math.cos(phi)).addScaledVector(h, Math.sin(phi));
+    pts.push(skullPoint(d.toArray(), 1 + skullBump(d.x, d.y, d.z) + lift));
+  }
+  return new THREE4.CatmullRomCurve3(pts);
+}
+function orientEar(g, L, I) {
+  const l = new THREE4.Vector3(...L).normalize();
+  const i = new THREE4.Vector3(...I);
+  i.addScaledVector(l, -l.dot(i)).normalize();
+  const x = new THREE4.Vector3().crossVectors(l, i);
+  g.quaternion.setFromRotationMatrix(new THREE4.Matrix4().makeBasis(x, l, i));
+}
+function earGeometry(curl, cup) {
+  const s = new THREE4.Shape();
+  s.moveTo(-0.04, 4e-3);
+  s.bezierCurveTo(-0.06, 0.042, -0.052, 0.092, -0.014, 0.114);
+  s.bezierCurveTo(0.012, 0.126, 0.048, 0.102, 0.048, 0.058);
+  s.bezierCurveTo(0.048, 0.028, 0.03, 4e-3, 4e-3, -6e-3);
+  s.bezierCurveTo(-0.012, -0.01, -0.03, -8e-3, -0.04, 4e-3);
+  const geo = new THREE4.ExtrudeGeometry(s, {
+    depth: 0.012,
+    bevelEnabled: true,
+    bevelThickness: 6e-3,
+    bevelSize: 6e-3,
+    bevelSegments: 2,
+    curveSegments: 14
+  });
+  const pos = geo.attributes.position;
+  const v = new THREE4.Vector3();
+  const inner = new Uint8Array(pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    inner[i] = v.z > 6e-3 ? 1 : 0;
+    const t = clamp01(v.y / 0.12);
+    const b = cup * (v.x / 0.05);
+    const x = v.x * Math.cos(b) + v.z * Math.sin(b);
+    let z = -v.x * Math.sin(b) + v.z * Math.cos(b);
+    const a = curl * t * t;
+    const y = v.y * Math.cos(a) - z * Math.sin(a);
+    z = v.y * Math.sin(a) + z * Math.cos(a);
+    pos.setXYZ(i, x, y, z);
+  }
+  const col = new Float32Array(pos.count * 3);
+  const c = new THREE4.Color();
+  for (let i = 0; i < pos.count; i++) {
+    if (inner[i]) c.copy(EAR_INNER);
+    else c.copy(EAR_OUTER).lerp(EAR_TIP, clamp01(pos.getY(i) / 0.12) * 0.6);
+    col[i * 3] = c.r;
+    col[i * 3 + 1] = c.g;
+    col[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute("color", new THREE4.BufferAttribute(col, 3));
+  geo.scale(0.82, 1, 1);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// src/dog/face.js
+var clamp012 = (t) => Math.min(1, Math.max(0, t));
+var SHAPES = {
+  rest: { jaw: 0, wide: 0, round: 0 },
+  open: { jaw: 0.55, wide: 0, round: 0 },
+  wide: { jaw: 0.16, wide: 1, round: 0 },
+  round: { jaw: 0.3, wide: 0, round: 1 },
+  press: { jaw: 0.06, wide: 0.5, round: 0.4 }
+};
+function buildFace(group, coatMat, poePos) {
+  const headNode = new THREE5.Object3D();
+  headNode.name = "head";
+  headNode.position.set(0, 0.8, 0.46);
+  group.add(headNode);
+  const meshes = [];
+  function part(geo, mat, tag, parent, pos, rot) {
+    const m = new THREE5.Mesh(geo, mat);
+    if (pos) m.position.set(...pos);
+    if (rot) m.rotation.set(...rot);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.userData.tag = tag;
+    parent.add(m);
+    meshes.push(m);
+    return m;
+  }
+  const noseMat = new THREE5.MeshStandardMaterial({
+    color: 4672596,
+    // dark slate-grey
+    roughness: 0.38
+  });
+  const nostrilMat = new THREE5.MeshStandardMaterial({
+    color: 1053206,
+    roughness: 0.6
+  });
+  const eyeMat = new THREE5.MeshStandardMaterial({
+    color: 10119720,
+    // amber-brown iris
+    roughness: 0.1,
+    metalness: 0,
+    emissive: 2758664,
+    emissiveIntensity: 0.7
+  });
+  const pupilMat = new THREE5.MeshStandardMaterial({
+    color: 657414,
+    roughness: 0.1
+  });
+  const rimMat = new THREE5.MeshStandardMaterial({
+    color: 2894117,
+    // dark grey eyelid rim
+    roughness: 0.85
+  });
+  const highlightMat = new THREE5.MeshBasicMaterial({ color: 16774888 });
+  const seamMat = new THREE5.MeshStandardMaterial({
+    color: 2760729,
+    roughness: 0.9
+  });
+  const mouthMat = new THREE5.MeshStandardMaterial({
+    color: 1838610,
+    roughness: 1
+  });
+  const toothMat = new THREE5.MeshStandardMaterial({
+    color: 15328472,
+    roughness: 0.35
+  });
+  const tongueMat = new THREE5.MeshStandardMaterial({
+    color: 9067090,
+    roughness: 0.45
+  });
+  const whiskerMat = new THREE5.MeshStandardMaterial({
+    color: 13222580,
+    roughness: 0.5
+  });
+  const earMat = new THREE5.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.92
+  });
+  const skullGeo = new THREE5.SphereGeometry(1, 48, 32);
+  deformSkull(skullGeo);
+  const skull = part(skullGeo, coatMat, "head", headNode);
+  for (const sx of [-1, 1]) {
+    const brow = surfaceArc([sx * 0.42, 0.44, 0.78], 0.3, -5e-4);
+    part(new THREE5.TubeGeometry(brow, 10, 22e-4, 6), coatMat, "wrinkle", headNode);
+  }
+  const muzzleGeo = new THREE5.SphereGeometry(1, 32, 24);
+  deformMuzzle(muzzleGeo);
+  const muzzle = part(muzzleGeo, coatMat, "muzzle", headNode, [0, -0.038, 0.155]);
+  const pads = [];
+  for (const sx of [-1, 1]) {
+    const padGeo = new THREE5.SphereGeometry(1, 14, 10);
+    padGeo.scale(0.024, 0.017, 0.03);
+    pads.push(part(padGeo, coatMat, "muzzle", headNode, [sx * 0.056, -0.055, 0.19]));
+  }
+  const noseGeo = new THREE5.SphereGeometry(1, 28, 20);
+  deformNose(noseGeo);
+  const nose = part(noseGeo, noseMat, "nose", headNode, [0, 4e-3, 0.252]);
+  for (const sx of [-1, 1]) {
+    const nGeo = new THREE5.SphereGeometry(1, 10, 8);
+    nGeo.scale(8e-3, 0.011, 6e-3);
+    part(nGeo, nostrilMat, "nose", headNode, [sx * 0.02, -8e-3, 0.286], [0, 0, sx * -0.3]);
+  }
+  for (const sx of [-1, 1]) {
+    const seam = muzzleArc(
+      [
+        [sx * 0.02, -0.78, 0.62],
+        [sx * 0.25, -0.8, 0.55],
+        [sx * 0.45, -0.82, 0.4],
+        [sx * 0.55, -0.84, 0.26]
+      ],
+      0
+    );
+    part(new THREE5.TubeGeometry(seam, 12, 2e-3, 5), seamMat, "lipSeam", headNode);
+  }
+  for (const sx of [-1, 1]) {
+    const g = new THREE5.Group();
+    g.position.set(sx * 0.06, 0.032, 0.118);
+    const gaze = new THREE5.Vector3(sx * 0.3, 0.06, 1).normalize();
+    g.quaternion.setFromUnitVectors(new THREE5.Vector3(0, 0, 1), gaze);
+    headNode.add(g);
+    part(new THREE5.SphereGeometry(0.027, 20, 16), eyeMat, "eye", g);
+    part(new THREE5.SphereGeometry(0.012, 12, 10), pupilMat, "pupil", g, [0, 0, 0.018]);
+    part(new THREE5.TorusGeometry(0.0145, 25e-4, 8, 20), pupilMat, "limbus", g, [0, 0, 0.0205]);
+    part(new THREE5.TorusGeometry(0.028, 75e-4, 8, 24), rimMat, "eyeRim", g, [0, 0, 2e-3]);
+    const lidGeo = new THREE5.SphereGeometry(0.0295, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42);
+    part(lidGeo, rimMat, "eyeLid", g, [0, 1e-3, 0], [-0.65, 0, 0]);
+    part(
+      new THREE5.SphereGeometry(38e-4, 8, 8),
+      highlightMat,
+      "eyeHighlight",
+      g,
+      [sx * -6e-3, 9e-3, 0.023]
+    );
+  }
+  const upEar = new THREE5.Group();
+  upEar.position.set(-0.12, 0.06, -0.01);
+  orientEar(upEar, [-0.3, 0.95, -0.15], [-0.45, 0.1, 0.88]);
+  upEar.userData.earPose = "up";
+  headNode.add(upEar);
+  part(earGeometry(0.9, 0.6), earMat, "ear", upEar);
+  const flopEar = new THREE5.Group();
+  flopEar.position.set(0.13, 0.05, 0.02);
+  orientEar(flopEar, [0.5, -0.78, 0.42], [0.15, 0.3, 0.94]);
+  flopEar.userData.earPose = "flopped";
+  headNode.add(flopEar);
+  part(earGeometry(0.75, 0.7), earMat, "ear", flopEar);
+  for (const sx of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const t = i / 3;
+      const curve = new THREE5.QuadraticBezierCurve3(
+        new THREE5.Vector3(sx * 0.062, -0.048 + t * 0.02, 0.21 - t * 0.015),
+        new THREE5.Vector3(sx * 0.105, -0.04 + t * 0.035, 0.17 - t * 0.045),
+        new THREE5.Vector3(sx * 0.145, -0.025 + t * 0.06, 0.1 - t * 0.07)
+      );
+      part(new THREE5.TubeGeometry(curve, 10, 9e-4, 4), whiskerMat, "whisker", headNode);
+    }
+  }
+  const jawPivot = new THREE5.Object3D();
+  jawPivot.name = "jaw";
+  jawPivot.position.set(0, -0.088, 0.045);
+  headNode.add(jawPivot);
+  const jawGeo = new THREE5.SphereGeometry(1, 24, 18);
+  jawGeo.scale(0.056, 0.046, 0.102);
+  const jawMesh = part(jawGeo, coatMat, "jaw", jawPivot, [0, -0.04, 0.095]);
+  const mouthGeo = new THREE5.SphereGeometry(1, 18, 14);
+  mouthGeo.scale(0.046, 0.035, 0.075);
+  part(mouthGeo, mouthMat, "mouth", jawPivot, [0, 0, 0.09]);
+  const lipPts = [];
+  for (let i = 0; i <= 8; i++) {
+    const a = -1.15 + 2.3 * i / 8;
+    const u = new THREE5.Vector3(Math.sin(a) * 0.85, 0.75, Math.cos(a)).normalize();
+    lipPts.push(
+      new THREE5.Vector3(u.x * 0.056, -0.04 + u.y * 0.046, 0.095 + u.z * 0.102)
+    );
+  }
+  const lipRim = part(
+    new THREE5.TubeGeometry(new THREE5.CatmullRomCurve3(lipPts), 16, 3e-3, 6),
+    coatMat,
+    "lowerLip",
+    jawPivot
+  );
+  for (const sx of [-1, 1]) {
+    const incGeo = new THREE5.SphereGeometry(1, 10, 8);
+    incGeo.scale(4e-3, 75e-4, 45e-4);
+    part(incGeo, toothMat, "tooth", jawPivot, [sx * 9e-3, -0.01, 0.167]);
+    const canGeo = new THREE5.SphereGeometry(1, 10, 8);
+    canGeo.scale(5e-3, 95e-4, 5e-3);
+    part(canGeo, toothMat, "tooth", jawPivot, [sx * 0.022, -9e-3, 0.16], [0, 0, sx * -0.12]);
+  }
+  const tongueGeo = new THREE5.SphereGeometry(1, 14, 10);
+  tongueGeo.scale(0.024, 8e-3, 0.045);
+  part(tongueGeo, tongueMat, "tongue", jawPivot, [0, 0.03, 0.09]);
+  const JAW_MAX = 0.68;
+  let jawTarget = 0;
+  let jawOpen = 0;
+  let wideTarget = 0;
+  let roundTarget = 0;
+  let wide = 0;
+  let round = 0;
+  let shapeName = "rest";
+  function updateJaw(dt) {
+    const d = jawTarget - jawOpen;
+    jawOpen += Math.sign(d) * Math.min(Math.abs(d), 8 * dt);
+    jawPivot.rotation.x = jawOpen * JAW_MAX;
+    const w = wideTarget - wide;
+    wide += Math.sign(w) * Math.min(Math.abs(w), 6 * dt);
+    const r = roundTarget - round;
+    round += Math.sign(r) * Math.min(Math.abs(r), 6 * dt);
+    const sx = 1 + 0.2 * wide - 0.16 * round;
+    const sz = 1 - 0.08 * wide + 0.1 * round;
+    jawMesh.scale.set(sx, 1, sz);
+    jawMesh.position.z = 0.095 + 6e-3 * round;
+    lipRim.scale.set(sx, 1, sz);
+    lipRim.position.set(0, -0.04 * (sx - 1), 0.095 * (sz - 1) + 6e-3 * round);
+  }
+  function setJawOpen(x) {
+    jawTarget = clamp012(x);
+  }
+  function setMouthShape(name) {
+    const s = SHAPES[name];
+    if (!s) return;
+    shapeName = name;
+    jawTarget = s.jaw;
+    wideTarget = s.wide;
+    roundTarget = s.round;
+  }
+  function face() {
+    let eyes = 0;
+    let rims = false;
+    let highlights = false;
+    let wrinkles = false;
+    let whiskers = 0;
+    let teeth = 0;
+    let muzzle2 = false;
+    let nose2 = false;
+    let lowerLip = false;
+    const ears = { flopped: 0, up: 0 };
+    for (const m of meshes) {
+      switch (m.userData.tag) {
+        case "eye":
+          eyes++;
+          break;
+        case "eyeRim":
+          rims = true;
+          break;
+        case "eyeHighlight":
+          highlights = true;
+          break;
+        case "wrinkle":
+          wrinkles = true;
+          break;
+        case "whisker":
+          whiskers++;
+          break;
+        case "tooth":
+          teeth++;
+          break;
+        case "muzzle":
+          muzzle2 = true;
+          break;
+        case "nose":
+          nose2 = true;
+          break;
+        case "lowerLip":
+          lowerLip = true;
+          break;
+      }
+    }
+    headNode.traverse((o) => {
+      if (o.userData.earPose === "flopped") ears.flopped++;
+      if (o.userData.earPose === "up") ears.up++;
+    });
+    return {
+      muzzle: muzzle2,
+      nose: nose2,
+      lowerLip,
+      eyes,
+      rims,
+      highlights,
+      wrinkles,
+      ears,
+      whiskers,
+      teeth,
+      speechShapes: Object.keys(SHAPES).length,
+      mouthShape: shapeName
+    };
+  }
+  return {
+    headNode,
+    jawPivot,
+    ears: { up: upEar, flop: flopEar },
+    // Meshes the glasses' fit measurement raycasts against (head space).
+    fitMeshes: [skull, muzzle, nose, ...pads],
+    face,
+    updateJaw,
+    setJawOpen,
+    setMouthShape,
+    resetJaw() {
+      jawTarget = 0;
+      jawOpen = 0;
+      wideTarget = roundTarget = wide = round = 0;
+      shapeName = "rest";
+      jawPivot.rotation.x = 0;
+    },
+    jaw: () => ({ exists: !!jawPivot, open: jawOpen }),
+    // Static camera preset: close, slightly three-quarter front of the
+    // face, centred, on the lamp-lit (+x) side, with room around it.
+    presets: {
+      face: {
+        pos: [poePos.x + 0.23, 0.887, poePos.z + 0.93],
+        target: [poePos.x + 0.01, 0.785, poePos.z + 0.545]
+      }
+    }
+  };
+}
+
+// src/dog/glasses.js
+import * as THREE6 from "three";
+function roundedRect(w, h, r, reverse) {
+  const x = w / 2;
+  const y = h / 2;
+  const p = reverse ? new THREE6.Path() : new THREE6.Shape();
+  if (!reverse) {
+    p.moveTo(-x + r, -y);
+    p.lineTo(x - r, -y);
+    p.quadraticCurveTo(x, -y, x, -y + r);
+    p.lineTo(x, y - r);
+    p.quadraticCurveTo(x, y, x - r, y);
+    p.lineTo(-x + r, y);
+    p.quadraticCurveTo(-x, y, -x, y - r);
+    p.lineTo(-x, -y + r);
+    p.quadraticCurveTo(-x, -y, -x + r, -y);
+  } else {
+    p.moveTo(-x + r, -y);
+    p.quadraticCurveTo(-x, -y, -x, -y + r);
+    p.lineTo(-x, y - r);
+    p.quadraticCurveTo(-x, y, -x + r, y);
+    p.lineTo(x - r, y);
+    p.quadraticCurveTo(x, y, x, y - r);
+    p.lineTo(x, -y + r);
+    p.quadraticCurveTo(x, -y, x - r, -y);
+  }
+  return p;
+}
+function buildGlasses(opts = {}) {
+  const group = new THREE6.Group();
+  group.name = "glasses";
+  group.visible = false;
+  const frameMat = new THREE6.MeshStandardMaterial({
+    color: 1907223,
+    roughness: 0.28,
+    metalness: 0.05
+  });
+  const studMat = new THREE6.MeshStandardMaterial({
+    color: 14672872,
+    roughness: 0.2,
+    metalness: 0.95,
+    envMapIntensity: 2.2
+  });
+  const meshes = [];
+  function part(geo, mat, tag) {
+    const m = new THREE6.Mesh(geo, mat);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.userData.tag = tag;
+    group.add(m);
+    meshes.push(m);
+    return m;
+  }
+  const DEPTH = 0.011;
+  const rimGeo = new THREE6.ExtrudeGeometry(
+    (() => {
+      const s = roundedRect(0.066, 0.056, 0.021, false);
+      s.holes.push(roundedRect(0.048, 0.038, 0.014, true));
+      return s;
+    })(),
+    {
+      depth: DEPTH,
+      bevelEnabled: true,
+      bevelThickness: 35e-4,
+      bevelSize: 35e-4,
+      bevelSegments: 2,
+      curveSegments: 10
+    }
+  );
+  rimGeo.translate(0, 0, -DEPTH / 2);
+  const studs = [];
+  for (const sx of [-1, 1]) {
+    const rim = part(rimGeo, frameMat, "rim");
+    rim.position.set(sx * 0.062, 0.036, 0.152);
+    rim.rotation.y = sx * 0.35;
+  }
+  const bridgeCurve = new THREE6.CatmullRomCurve3([
+    new THREE6.Vector3(-0.03, 0.037, 0.145),
+    new THREE6.Vector3(0, 0.043, 0.15),
+    new THREE6.Vector3(0.03, 0.037, 0.145)
+  ]);
+  part(new THREE6.TubeGeometry(bridgeCurve, 10, 6e-3, 8), frameMat, "bridge");
+  for (const sx of [-1, 1]) {
+    const curve = new THREE6.CatmullRomCurve3([
+      new THREE6.Vector3(sx * 0.09, 0.042, 0.14),
+      new THREE6.Vector3(sx * 0.126, 0.05, 0.08),
+      new THREE6.Vector3(sx * 0.142, 0.052, 0.025),
+      new THREE6.Vector3(sx * 0.14, 0.048, -8e-3)
+    ]);
+    part(new THREE6.TubeGeometry(curve, 14, 42e-4, 6), frameMat, "temple");
+  }
+  const studGeo = new THREE6.SphereGeometry(68e-4, 12, 10);
+  for (const sx of [-1, 1]) {
+    const s = part(studGeo, studMat, "stud");
+    s.position.set(sx * 0.0955, 0.045, 0.14);
+    studs.push(s);
+  }
+  const APPEAR_DUR = 0.9;
+  const DISAPPEAR_DUR = 0.55;
+  let mode = "off";
+  let at = 0;
+  function setGlasses(on) {
+    if (on) {
+      if (mode === "off" || mode === "disappearing") {
+        mode = "appearing";
+        at = 0;
+        group.visible = true;
+      }
+    } else if (mode === "on" || mode === "appearing") {
+      mode = "disappearing";
+      at = 0;
+    }
+  }
+  function update(dt) {
+    if (mode === "appearing") {
+      at += dt;
+      const e = Math.exp(-5.5 * at);
+      group.scale.setScalar(1 - 0.5 * e * Math.cos(9.5 * at));
+      const drop = 0.028 * e * Math.cos(9.5 * at + 0.6);
+      group.position.set(0, drop * 0.35, drop);
+      group.rotation.z = 0.09 * e * Math.sin(8 * at);
+      if (at >= APPEAR_DUR) {
+        mode = "on";
+        group.scale.setScalar(1);
+        group.position.set(0, 0, 0);
+        group.rotation.z = 0;
+      }
+    } else if (mode === "disappearing") {
+      at += dt;
+      const u = Math.min(1, at / DISAPPEAR_DUR);
+      const shiver = 1 + 0.16 * Math.sin(11 * u) * (1 - u);
+      group.scale.setScalar(Math.max(1e-4, (1 - u) * shiver));
+      group.rotation.z = 0.1 * Math.sin(12 * u) * (1 - u);
+      if (u >= 1) {
+        mode = "off";
+        group.visible = false;
+      }
+    }
+  }
+  const CONTACTS = [
+    [0, 0.036, 0.143],
+    [-0.14, 0.048, -8e-3],
+    [0.14, 0.048, -8e-3]
+  ];
+  const ray = new THREE6.Raycaster();
+  let seatedVal = null;
+  function computeSeated() {
+    const { headNode, fitMeshes } = opts;
+    if (!headNode || !fitMeshes || !fitMeshes.length) return false;
+    headNode.updateWorldMatrix(true, true);
+    const centre = new THREE6.Vector3(0, 0, 0.02).applyMatrix4(headNode.matrixWorld);
+    const p = new THREE6.Vector3();
+    const out = new THREE6.Vector3();
+    for (const c of CONTACTS) {
+      p.set(...c).applyMatrix4(headNode.matrixWorld);
+      out.copy(p).sub(centre).normalize();
+      ray.set(p.clone().addScaledVector(out, 0.06), out.clone().negate());
+      const hits = ray.intersectObjects(fitMeshes, false);
+      if (!hits.length) return false;
+      const gap = hits[0].distance - 0.06;
+      if (gap > 6e-3 || gap < -0.02) return false;
+    }
+    return true;
+  }
+  function seated() {
+    if (seatedVal === null) seatedVal = computeSeated();
+    return seatedVal;
+  }
+  function parentedToHead() {
+    for (let o = group.parent; o; o = o.parent) {
+      if (o.name === "head") return true;
+    }
+    return false;
+  }
+  return {
+    group,
+    setGlasses,
+    update,
+    // True from the moment the appear starts, false once disappear starts.
+    on: () => mode === "appearing" || mode === "on",
+    info() {
+      return {
+        animating: mode === "appearing" || mode === "disappearing",
+        parentedToHead: parentedToHead(),
+        seated: seated(),
+        studs: studs.length,
+        studMetal: studMat.metalness >= 0.7
+      };
+    }
+  };
+}
+
+// src/dog/rig.js
+import * as THREE7 from "three";
+
+// src/dog/poses.js
+var POSES = {
+  stand: { dur: 1.4, joints: {} },
+  sit: {
+    dur: 1.5,
+    joints: {
+      root: { p: [0, -0.3, -0.02], r: [-0.7, 0, 0] },
+      spine: { r: [-0.06, 0, 0] },
+      neck: { r: [0.4, 0, 0] },
+      head: { r: [0.12, 0, 0] },
+      hipFL: { r: [0.62, 0, 0] },
+      hipFR: { r: [0.62, 0, 0] },
+      // Hind legs folded: thigh forward to the stifle at floor height,
+      // shank folded back down to a paw behind it; the shank's upper half
+      // stays inside the torso.
+      hipHL: { r: [-0.9, 0, 0.3] },
+      hipHR: { r: [-0.9, 0, -0.3] },
+      kneeHL: { r: [2.2, 0, 0] },
+      kneeHR: { r: [2.2, 0, 0] },
+      tail1: { r: [0.75, 0, -0.9] },
+      tail2: { r: [0.2, 0, -0.5] },
+      tail3: { r: [0.15, 0, -0.3] }
+    }
+  },
+  lie: {
+    dur: 1.8,
+    joints: {
+      root: { p: [0, -0.31, 0], r: [0.05, 0, 0] },
+      neck: { r: [-0.3, 0, 0] },
+      head: { r: [-0.08, 0.12, 0] },
+      // Front legs stretched forward along the floor (sphinx-like).
+      hipFL: { r: [-1.45, 0, 0] },
+      hipFR: { r: [-1.45, 0, 0] },
+      kneeFL: { r: [0.15, 0, 0] },
+      kneeFR: { r: [0.15, 0, 0] },
+      // Hind legs folded out to the sides, paws on the floor.
+      hipHL: { r: [0, 0, 1.35] },
+      hipHR: { r: [0, 0, -1.35] },
+      kneeHL: { r: [1.5, 0, 0] },
+      kneeHR: { r: [1.5, 0, 0] },
+      tail1: { r: [0.5, 0, 0.7] },
+      tail2: { r: [0.25, 0, 0.5] },
+      tail3: { r: [0.15, 0, 0.3] }
+    }
+  },
+  curl: {
+    dur: 2,
+    joints: {
+      root: { p: [0, -0.28, -0.02], r: [0.14, 0, 0] },
+      spine: { r: [-0.1, 0, 0] },
+      neck: { r: [0.45, 0, 0] },
+      head: { r: [0.45, 0.15, 0] },
+      hipFL: { r: [-0.3, 0, 0] },
+      hipFR: { r: [-0.3, 0, 0] },
+      kneeFL: { r: [2.1, 0, 0] },
+      kneeFR: { r: [2.1, 0, 0] },
+      hipHL: { r: [-0.95, 0, 0.35] },
+      hipHR: { r: [-0.95, 0, -0.35] },
+      kneeHL: { r: [2.2, 0, 0] },
+      kneeHR: { r: [2.2, 0, 0] },
+      // Tail wrapped low around the flank instead of sticking up.
+      tail1: { r: [0.15, 0, -0.8] },
+      tail2: { r: [0.2, 0, -0.7] },
+      tail3: { r: [0.2, 0, -0.5] }
+    }
+  },
+  sprawl: {
+    dur: 2,
+    joints: {
+      root: { p: [0, -0.25, 0], r: [0, 0, 1.2] },
+      neck: { r: [0.15, 0, -0.9] },
+      head: { r: [0.1, 0.35, -0.3] },
+      // Legs extended out from the body: fronts forward, hinds back,
+      // resting near the floor as a sprawled sleeper's do.
+      hipFL: { r: [-1.35, 0, -0.35] },
+      hipFR: { r: [-1.35, 0, -0.35] },
+      kneeFL: { r: [0.1, 0, 0] },
+      kneeFR: { r: [0.1, 0, 0] },
+      hipHL: { r: [1.35, 0, 0.15] },
+      hipHR: { r: [1.35, 0, 0.15] },
+      kneeHL: { r: [0.1, 0, 0] },
+      kneeHR: { r: [0.1, 0, 0] },
+      tail1: { r: [0.2, 0, 0.3] },
+      tail2: { r: [0.15, 0, 0.2] },
+      tail3: { r: [0.1, 0, 0.1] }
+    }
+  }
+};
+var NAP_POSES = /* @__PURE__ */ new Set(["lie", "curl", "sprawl"]);
+var UPRIGHT_POSES = /* @__PURE__ */ new Set(["stand", "sit"]);
+var BREATH_PERIOD = 3.4;
+var NAP_BREATH_PERIOD = 5.8;
+var TWITCH_SEED = (SEED ^ 28823) >>> 0;
+
+// src/dog/rig.js
+var clamp013 = (t) => Math.min(1, Math.max(0, t));
+var smooth012 = (t) => {
+  t = clamp013(t);
+  return t * t * (3 - 2 * t);
+};
+var lerp = (a, b, t) => a + (b - a) * t;
+var _m4 = new THREE7.Matrix4();
+var _q = new THREE7.Quaternion();
+var _axis = new THREE7.Vector3();
+function reparent(obj, parent) {
+  obj.updateWorldMatrix(true, false);
+  parent.updateWorldMatrix(true, false);
+  _m4.copy(parent.matrixWorld).invert().multiply(obj.matrixWorld);
+  parent.add(obj);
+  _m4.decompose(obj.position, obj.quaternion, obj.scale);
+}
+function buildRig(group, parts) {
+  const joints = {};
+  function joint(name, parent, pos, rest) {
+    const o = new THREE7.Object3D();
+    o.name = name;
+    o.position.set(...pos);
+    o.userData.rest = rest ? [...rest] : [0, 0, 0];
+    if (rest) o.rotation.set(...rest);
+    (parent || group).add(o);
+    joints[name] = o;
+    return o;
+  }
+  const root = joint("root", null, [0, 0.44, -0.26]);
+  const spine = joint("spine", root, [0, 0.03, 0.12]);
+  const chest = joint("chest", spine, [0, 0, 0.24]);
+  const neck = joint("neck", chest, [0, 0.17, 0.19]);
+  const tail1 = joint("tail1", root, [0, 0.105, -0.04], [-2.05, 0, 0]);
+  const tail2 = joint("tail2", tail1, [0, 0.19, 0], [-0.3, 0, 0]);
+  const tail3 = joint("tail3", tail2, [0, 0.17, 0], [-0.35, 0, 0]);
+  const ROOT = [0, 0.44, -0.26];
+  const legDefs = [
+    ["FL", [0.15, 0.4, 0.26], [0.15, 0.25, 0.27]],
+    ["FR", [-0.15, 0.4, 0.26], [-0.15, 0.25, 0.27]],
+    ["HL", [0.165, 0.38, -0.26], [0.165, 0.17, -0.29]],
+    ["HR", [-0.165, 0.38, -0.26], [-0.165, 0.17, -0.29]]
+  ];
+  const legs = {};
+  for (const [name, hipW, kneeW] of legDefs) {
+    const hj = joint("hip" + name, root, [
+      hipW[0] - ROOT[0],
+      hipW[1] - ROOT[1],
+      hipW[2] - ROOT[2]
+    ]);
+    const kj = joint("knee" + name, hj, [
+      kneeW[0] - hipW[0],
+      kneeW[1] - hipW[1],
+      kneeW[2] - hipW[2]
+    ]);
+    legs[name] = { hip: hj, knee: kj };
+  }
+  group.updateMatrixWorld(true);
+  reparent(parts.torso, chest);
+  reparent(parts.neck, neck);
+  reparent(parts.headNode, neck);
+  reparent(parts.tail[0], tail1);
+  reparent(parts.tail[1], tail2);
+  reparent(parts.tail[2], tail3);
+  for (const name of Object.keys(legs)) {
+    const p = parts.legs[name];
+    reparent(p.upper, legs[name].hip);
+    if (p.thigh) reparent(p.thigh, legs[name].hip);
+    reparent(p.shank, legs[name].knee);
+    reparent(p.paw, legs[name].knee);
+  }
+  joints.head = parts.headNode;
+  joints.head.userData.rest = [0, 0, 0];
+  const ears = [parts.ears.up, parts.ears.flop];
+  for (const e of ears) e.userData.baseQuat = e.quaternion.clone();
+  let poseName = "stand";
+  let fromName = "stand";
+  let tStart = -10;
+  let lastT2 = 0;
+  const lifeVals = { breathing: 0, tail: 0, head: 0, twitches: 0 };
+  const ZERO = [0, 0, 0];
+  const deltaOf = (pose2, name) => {
+    const j = POSES[pose2].joints[name];
+    return j || {};
+  };
+  function setPose(name) {
+    if (!POSES[name] || name === poseName) return;
+    fromName = poseName;
+    poseName = name;
+    tStart = lastT2;
+  }
+  function reset() {
+    poseName = "stand";
+    fromName = "stand";
+    tStart = -10;
+    lastT2 = 0;
+    buildTwitchSchedule();
+  }
+  let twitchTimes = [];
+  let twitchKinds = [];
+  function buildTwitchSchedule() {
+    const rng = mulberry32(TWITCH_SEED);
+    twitchTimes = [];
+    twitchKinds = [];
+    let t = 2 + rng() * 2;
+    while (t < 3600) {
+      twitchTimes.push(t);
+      twitchKinds.push({
+        ear: rng() < 0.5,
+        side: rng() < 0.5 ? 0 : 1,
+        leg: rng() < 0.5 ? 0 : 1,
+        // 0 front, 1 hind
+        flip: rng() < 0.5 ? -1 : 1
+      });
+      t += 3.5 + rng() * 8;
+    }
+  }
+  buildTwitchSchedule();
+  const twitchCount = (t) => {
+    let n = 0;
+    for (const tt of twitchTimes) {
+      if (tt <= t) n++;
+      else break;
+    }
+    return n;
+  };
+  const breathAt = (t, period) => 0.5 + 0.5 * Math.sin(2 * Math.PI * t / period - Math.PI / 2);
+  const tailSwayAt = (t) => Math.sin(2 * Math.PI * t / 2.9) * 0.6 + Math.sin(2 * Math.PI * t / 1.13 + 1.7) * 0.25;
+  const headIdleYawAt = (t) => Math.sin(2 * Math.PI * t / 7.1) * 0.022 + Math.sin(2 * Math.PI * t / 2.9 + 0.8) * 0.013;
+  const headIdlePitchAt = (t) => Math.sin(2 * Math.PI * t / 5.3 + 2.1) * 8e-3;
+  function update(t) {
+    lastT2 = t;
+    const dur = POSES[poseName].dur;
+    const blend = smooth012((t - tStart) / dur);
+    const transitioning = blend < 1;
+    let shake = 0;
+    if (transitioning && NAP_POSES.has(fromName) && UPRIGHT_POSES.has(poseName)) {
+      const u = t - tStart;
+      if (u < 0.8) shake = Math.sin(2 * Math.PI * 5 * u) * (1 - u / 0.8);
+    }
+    for (const name of Object.keys(joints)) {
+      const j = joints[name];
+      const rest = j.userData.rest;
+      const from = deltaOf(fromName, name).r || ZERO;
+      const to = deltaOf(poseName, name).r || ZERO;
+      j.rotation.set(
+        rest[0] + lerp(from[0], to[0], blend),
+        rest[1] + lerp(from[1], to[1], blend),
+        rest[2] + lerp(from[2], to[2], blend)
+      );
+    }
+    const fromP = deltaOf(fromName, "root").p || ZERO;
+    const toP = deltaOf(poseName, "root").p || ZERO;
+    root.position.set(
+      ROOT[0] + lerp(fromP[0], toP[0], blend),
+      ROOT[1] + lerp(fromP[1], toP[1], blend),
+      ROOT[2] + lerp(fromP[2], toP[2], blend)
+    );
+    root.rotation.z += shake * 0.045;
+    const napping = poseName === "curl" || poseName === "sprawl";
+    const b = breathAt(t, napping ? NAP_BREATH_PERIOD : BREATH_PERIOD);
+    const deep = napping ? 1 : 0;
+    chest.position.y = (5e-3 + 6e-3 * deep) * b;
+    parts.torso.scale.set(
+      1 + (0.02 + 0.015 * deep) * b,
+      1 + (0.035 + 0.05 * deep) * b,
+      1 + (0.012 + 0.02 * deep) * b
+    );
+    const sway = tailSwayAt(t);
+    const nap = poseName === "lie" || poseName === "curl" || poseName === "sprawl";
+    const tailAmp = nap ? 0.35 : poseName === "sit" ? 0.7 : 1;
+    tail1.rotation.z += sway * 0.16 * tailAmp;
+    tail2.rotation.y += Math.sin(2 * Math.PI * t / 1.13 + 1.7) * 0.22 * tailAmp;
+    tail3.rotation.y += Math.sin(2 * Math.PI * t / 0.9 + 3.1) * 0.18 * tailAmp;
+    const headYaw = headIdleYawAt(t) + shake * 0.2;
+    neck.rotation.y += headYaw * 0.4;
+    parts.headNode.rotation.y += headYaw * 0.6;
+    parts.headNode.rotation.x += headIdlePitchAt(t);
+    for (let i = 0; i < twitchTimes.length; i++) {
+      const u = t - twitchTimes[i];
+      if (u < 0 || u > 0.4) continue;
+      const k = twitchKinds[i];
+      const env = 1 - u / 0.4;
+      if (k.ear) {
+        const e = ears[k.side];
+        const ang = 0.3 * env * Math.sin(2 * Math.PI * 7 * u) * k.flip;
+        _axis.set(0, 0, 1);
+        _q.setFromAxisAngle(_axis, ang);
+        e.quaternion.copy(e.userData.baseQuat).multiply(_q);
+      } else {
+        const knee = legs[(k.leg ? "H" : "F") + (k.side ? "L" : "R")].knee;
+        knee.rotation.x += 0.28 * env * Math.sin(2 * Math.PI * 8 * u) * k.flip;
+      }
+    }
+    for (let i = 0; i < ears.length; i++) {
+      if (!twitchingEar(i, t)) ears[i].quaternion.copy(ears[i].userData.baseQuat);
+    }
+    lifeVals.breathing = b;
+    lifeVals.tail = sway;
+    lifeVals.head = headYaw;
+    lifeVals.twitches = twitchCount(t);
+  }
+  function twitchingEar(side, t) {
+    for (let i = 0; i < twitchTimes.length; i++) {
+      const u = t - twitchTimes[i];
+      if (u >= 0 && u <= 0.4 && twitchKinds[i].ear && twitchKinds[i].side === side)
+        return true;
+    }
+    return false;
+  }
+  function pose() {
+    const dur = POSES[poseName].dur;
+    return { name: poseName, blend: smooth012((lastT2 - tStart) / dur) };
+  }
+  function rigInfo() {
+    return {
+      legs: 4,
+      legSegments: 2,
+      tailSegments: 3,
+      spine: !!joints.spine,
+      chest: !!joints.chest,
+      neck: !!joints.neck,
+      head: !!parts.headNode,
+      jaw: !!parts.jawPivot,
+      ears: ears.every((e) => e.userData.baseQuat)
+    };
+  }
+  return {
+    joints,
+    ears,
+    setPose,
+    reset,
+    update,
+    pose,
+    rigInfo,
+    life: () => ({ ...lifeVals }),
+    // TEMP (tuning): world position + orientation of key joints.
+    worldOf: (name) => {
+      const o = joints[name];
+      if (!o) return null;
+      const v = new THREE7.Vector3();
+      o.getWorldPosition(v);
+      const e = new THREE7.Euler().setFromQuaternion(
+        o.getWorldQuaternion(new THREE7.Quaternion())
+      );
+      return {
+        x: v.x,
+        y: v.y,
+        z: v.z,
+        rx: e.x,
+        ry: e.y,
+        rz: e.z,
+        lx: o.position.x,
+        ly: o.position.y,
+        lz: o.position.z
+      };
+    }
+  };
+}
+
+// src/dog/behaviours.js
+import * as THREE8 from "three";
+var clamp014 = (t) => Math.min(1, Math.max(0, t));
+var smooth013 = (t) => {
+  t = clamp014(t);
+  return t * t * (3 - 2 * t);
+};
+var RUN = {
+  radius: 1.05,
+  // ring radius around the ottoman centre (m)
+  rampIn: 1.05,
+  // stand -> run ease (s)
+  rampOut: 0.7,
+  // run -> stand ease (s)
+  baseSpeed: 1.25,
+  // cruising speed (m/s)
+  wobble: 0.22,
+  // fractional speed variation
+  wobblePeriod: 6.5,
+  // s per speed swell
+  stride: 0.55,
+  // metres per gait cycle
+  bob: 0.06,
+  // body rise per stride (m)
+  leanScale: 0.85,
+  // fraction of the physical bank angle
+  earLag: 0.55,
+  // rad of gait phase the ears lag by
+  earAmp: 0.38,
+  // ear flap amplitude (rad)
+  earStream: -0.2
+  // steady ear lift at speed (rad, sign tuned visually)
+};
+var AX_X = new THREE8.Vector3(1, 0, 0);
+var AX_Y = new THREE8.Vector3(0, 1, 0);
+var AX_Z = new THREE8.Vector3(0, 0, 1);
+function skidPulse(p) {
+  let d = p - 0.06;
+  if (d > 0.5) d -= 1;
+  if (d < -0.5) d += 1;
+  const u = 1 - Math.abs(d) / 0.3;
+  return u > 0 ? u * u * (3 - 2 * u) : 0;
+}
+function createRunBehaviour({ group, joints, ears, center, home, setPose, emit }) {
+  const cx = center.x;
+  const cz = center.z;
+  let mode = "idle";
+  let running = false;
+  let exiting = false;
+  let tRun = 0;
+  let exitBlend = 0;
+  let blend = 0;
+  let theta = 0;
+  let r = RUN.radius;
+  let rStart = RUN.radius;
+  let phase = 0;
+  let speed = 0;
+  let lean = 0;
+  let earAng = 0;
+  let skid = 0;
+  const prevPp = { FL: 0, FR: 0.5, HL: 0.5, HR: 0 };
+  const _qy = new THREE8.Quaternion();
+  const _qz = new THREE8.Quaternion();
+  const _qx = new THREE8.Quaternion();
+  const _qf = new THREE8.Quaternion();
+  function startRun() {
+    if (setPose) setPose("stand");
+    const dx = group.position.x - cx;
+    const dz = group.position.z - cz;
+    theta = Math.atan2(dz, dx);
+    rStart = Math.max(0.5, Math.hypot(dx, dz));
+    r = rStart;
+    phase = 0;
+    tRun = 0;
+    blend = 0;
+    speed = 0;
+    running = true;
+    exiting = false;
+    mode = "run";
+    prevPp.FL = prevPp.HR = 0;
+    prevPp.FR = prevPp.HL = 0.5;
+  }
+  function setBehavior(name) {
+    if (name === "run") {
+      if (running) return;
+      startRun();
+    } else {
+      mode = name || "idle";
+      if (running || exiting) {
+        exiting = true;
+        running = false;
+        exitBlend = blend;
+      }
+    }
+  }
+  function reset(initial) {
+    group.position.set(home.x, 0, home.z);
+    group.quaternion.identity();
+    mode = initial || "idle";
+    running = false;
+    exiting = false;
+    tRun = 0;
+    exitBlend = 0;
+    blend = 0;
+    speed = 0;
+    lean = 0;
+    earAng = 0;
+    skid = 0;
+    theta = Math.atan2(home.z - cz, home.x - cx);
+    r = rStart = Math.max(0.5, Math.hypot(home.x - cx, home.z - cz));
+    phase = 0;
+    if (mode === "run") startRun();
+  }
+  function update(t, dt) {
+    if (!running && !exiting) return;
+    if (running) {
+      tRun += dt;
+      blend = smooth013(tRun / RUN.rampIn);
+    } else {
+      exitBlend = Math.max(0, exitBlend - dt / RUN.rampOut);
+      blend = exitBlend;
+      if (exitBlend === 0) exiting = false;
+    }
+    const target = RUN.baseSpeed * (1 + RUN.wobble * Math.sin(2 * Math.PI * t / RUN.wobblePeriod));
+    speed = target * blend;
+    if (running) r = rStart + (RUN.radius - rStart) * blend;
+    theta += speed / Math.max(0.3, r) * dt;
+    phase = (phase + speed / RUN.stride * dt) % 1;
+    const bob = RUN.bob * blend * Math.sin(2 * Math.PI * phase) ** 2;
+    group.position.set(cx + r * Math.cos(theta), bob, cz + r * Math.sin(theta));
+    lean = RUN.leanScale * Math.atan2(speed * speed, RUN.radius * 9.81) * blend + 0.02 * blend * Math.sin(2 * Math.PI * phase + 0.5);
+    const yaw = -theta + 0.05 * blend * Math.sin(2 * Math.PI * phase + 2.2);
+    const pitch = 0.045 * blend * Math.sin(2 * Math.PI * phase + 0.9);
+    group.quaternion.setFromAxisAngle(AX_Y, yaw);
+    _qz.setFromAxisAngle(AX_Z, lean);
+    group.quaternion.multiply(_qz);
+    _qx.setFromAxisAngle(AX_X, pitch);
+    group.quaternion.multiply(_qx);
+    const turnFactor = clamp014(Math.abs(lean) / 0.1);
+    let skidMax = 0;
+    for (const name of ["FL", "FR", "HL", "HR"]) {
+      const front = name[0] === "F";
+      const pp = (phase + (name === "FL" || name === "HR" ? 0 : 0.5)) % 1;
+      if (running && blend > 0.25 && prevPp[name] > pp && emit) emit("paw", t);
+      prevPp[name] = pp;
+      const hipA = (front ? 0.55 : 0.62) * blend;
+      const hip = joints["hip" + name];
+      const knee = joints["knee" + name];
+      hip.rotation.x += -hipA * Math.cos(2 * Math.PI * pp);
+      const stance = pp < 0.5 ? Math.sin(Math.PI * pp / 0.5) : 0;
+      const swing = pp >= 0.5 ? Math.sin(Math.PI * (pp - 0.5) / 0.5) : 0;
+      knee.rotation.x += blend * (0.1 * stance + (front ? 1.05 : 1.25) * swing);
+      if (front) {
+        const sk = skidPulse(pp) * blend * turnFactor;
+        if (sk > skidMax) skidMax = sk;
+        hip.rotation.x += 0.24 * sk;
+        knee.rotation.x -= 0.14 * sk;
+      }
+    }
+    skid = skidMax;
+    earAng = RUN.earAmp * blend * Math.sin(2 * Math.PI * phase - RUN.earLag);
+    const stream = RUN.earStream * blend;
+    for (let i = 0; i < ears.length; i++) {
+      const a = earAng * (i === 0 ? 1 : 1.35) + stream;
+      _qx.setFromAxisAngle(AX_X, a);
+      _qz.setFromAxisAngle(AX_Z, a * 0.4);
+      _qf.multiplyQuaternions(_qx, _qz);
+      ears[i].quaternion.multiply(_qf);
+    }
+    joints.neck.rotation.x += 0.14 * blend;
+    joints.head.rotation.x += -0.1 * blend + 0.05 * blend * Math.sin(2 * Math.PI * phase);
+    joints.spine.rotation.x += 0.05 * blend * Math.sin(2 * Math.PI * phase + 0.7);
+    joints.tail1.rotation.x += 0.5 * blend;
+    joints.tail2.rotation.x += 0.28 * blend;
+    joints.tail3.rotation.x += 0.22 * blend;
+    joints.tail2.rotation.y += 0.12 * blend * Math.sin(2 * Math.PI * phase + 1.2);
+    joints.root.position.y -= 0.035 * blend;
+  }
+  return {
+    setBehavior,
+    update,
+    reset,
+    behavior: () => mode,
+    runInfo: () => ({ active: running, blend, speed, lean, ear: earAng, skid })
+  };
+}
+
+// src/dog/nap.js
+import * as THREE9 from "three";
+var smooth014 = (t) => {
+  t = Math.min(1, Math.max(0, t));
+  return t * t * (3 - 2 * t);
+};
+var lerp2 = (a, b, t) => a + (b - a) * t;
+var NAP = {
+  approach: 2.1,
+  // s: turn to the couch and walk up to it
+  turn: 0.55,
+  // s of the approach spent turning first
+  hop: 1.15,
+  // s: the hop onto the seat
+  settle: 1.5,
+  // s: turn to face the room, sink into the cushion
+  rise: 1.7,
+  // s: stand up on the seat (shake-off plays inside)
+  drop: 1.15,
+  // s: hop down to the floor
+  hopLift: 0.13,
+  // m the hop arcs above the seat line
+  sink: 0.015,
+  // m the settled body sinks into the cushion
+  yawSeat: Math.PI / 2,
+  // rad: lying along the couch, head to one arm
+  poseSeed: 20137
+  // seeded jitter of the seat yaw
+};
+var SNORE_DELAY = 1.2;
+var AX_Y2 = new THREE9.Vector3(0, 1, 0);
+var _euler = new THREE9.Euler();
+function createNapBehaviour({ group, joints, setPose, seat, front, emit }) {
+  const rng = mulberry32(NAP.poseSeed);
+  let state = "off";
+  let tPhase = 0;
+  let posed = false;
+  let napPose = "curl";
+  let yawSeat = 0;
+  let from = { x: 0, y: 0, z: 0, yaw: 0 };
+  let snoreAt = -1;
+  const yawOf = () => _euler.setFromQuaternion(group.quaternion).y;
+  const setYaw = (y) => group.quaternion.setFromAxisAngle(AX_Y2, y);
+  function applyTuck(s) {
+    if (s <= 0) return;
+    joints.head.rotation.x += 0.45 * s;
+    for (const n of ["FL", "FR"]) {
+      joints["hip" + n].rotation.x += 0.4 * s;
+      joints["knee" + n].rotation.x += 0.6 * s;
+    }
+    joints.hipHL.rotation.x += 0.25 * s;
+    joints.hipHL.rotation.z -= 0.45 * s;
+    joints.hipHR.rotation.x += 0.25 * s;
+    joints.hipHR.rotation.z += 0.45 * s;
+    joints.kneeHL.rotation.x += 0.4 * s;
+    joints.kneeHR.rotation.x += 0.4 * s;
+  }
+  function start() {
+    if (state !== "off") return;
+    napPose = "curl";
+    yawSeat = NAP.yawSeat + (rng() - 0.5) * 0.24;
+    from = {
+      x: group.position.x,
+      y: group.position.y,
+      z: group.position.z,
+      yaw: yawOf()
+    };
+    tPhase = 0;
+    posed = false;
+    state = "climb";
+  }
+  function leave() {
+    if (state === "off") return;
+    from = {
+      x: group.position.x,
+      y: group.position.y,
+      z: group.position.z,
+      yaw: yawOf()
+    };
+    tPhase = 0;
+    state = "wake";
+    snoreAt = -1;
+    setPose("stand");
+  }
+  function update(t, dt) {
+    if (state === "off") return;
+    tPhase += dt;
+    let tuck = 0;
+    if (state === "climb") {
+      if (tPhase < NAP.approach) {
+        const u = smooth014(tPhase / NAP.approach);
+        const uy = smooth014(tPhase / NAP.turn);
+        group.position.set(
+          lerp2(from.x, front.x, u),
+          0,
+          lerp2(from.z, front.z, u)
+        );
+        setYaw(lerp2(from.yaw, Math.PI, uy));
+      } else if (tPhase < NAP.approach + NAP.hop) {
+        if (!posed) {
+          posed = true;
+          setPose(napPose);
+        }
+        const u = (tPhase - NAP.approach) / NAP.hop;
+        const e = smooth014(u);
+        group.position.set(
+          lerp2(front.x, seat.x, e),
+          lerp2(0, seat.y, e) + NAP.hopLift * Math.sin(Math.PI * u),
+          lerp2(front.z, seat.z, e)
+        );
+        setYaw(Math.PI);
+      } else if (tPhase < NAP.approach + NAP.hop + NAP.settle) {
+        const u = smooth014((tPhase - NAP.approach - NAP.hop) / NAP.settle);
+        group.position.set(seat.x, seat.y - NAP.sink * u, seat.z);
+        setYaw(lerp2(Math.PI, yawSeat, u));
+        tuck = u;
+      } else {
+        state = "nap";
+        group.position.set(seat.x, seat.y - NAP.sink, seat.z);
+        setYaw(yawSeat);
+        tuck = 1;
+        snoreAt = t + SNORE_DELAY;
+      }
+    } else if (state === "nap") {
+      group.position.set(seat.x, seat.y - NAP.sink, seat.z);
+      setYaw(yawSeat);
+      tuck = 1;
+      if (snoreAt >= 0 && t >= snoreAt) {
+        if (emit) emit("snore", t);
+        snoreAt = t + NAP_BREATH_PERIOD;
+      }
+    } else {
+      if (tPhase < NAP.rise) {
+        group.position.set(from.x, from.y, from.z);
+        setYaw(from.yaw);
+        tuck = Math.max(0, 1 - tPhase / 0.7);
+      } else {
+        const u = (tPhase - NAP.rise) / NAP.drop;
+        if (u >= 1) {
+          state = "off";
+          group.position.set(front.x, 0, front.z);
+          setYaw(0);
+          return;
+        }
+        const e = smooth014(u);
+        group.position.set(
+          lerp2(from.x, front.x, e),
+          lerp2(from.y, 0, e),
+          lerp2(from.z, front.z, e)
+        );
+        setYaw(lerp2(from.yaw, 0, e));
+      }
+    }
+    applyTuck(tuck);
+  }
+  function reset() {
+    state = "off";
+    tPhase = 0;
+    posed = false;
+    snoreAt = -1;
+  }
+  return {
+    start,
+    leave,
+    reset,
+    update,
+    active: () => state !== "off",
+    napping: () => state === "nap",
+    info: () => ({ state, pose: napPose })
+  };
+}
+
+// src/dog/scratch.js
+var clamp015 = (t) => Math.min(1, Math.max(0, t));
+var smooth015 = (t) => {
+  t = clamp015(t);
+  return t * t * (3 - 2 * t);
+};
+var SCRATCH = {
+  rampStart: 0.55,
+  // fraction of the sit blend before the layers ease in
+  ramp: 0.7,
+  // s the scratch layers take to ease in
+  cyclePeriod: 0.865,
+  // s per scratch sweep
+  shakePeriod: 0.52,
+  // s per head-shake swing
+  shakeAmp: 0.38
+  // rad of head yaw per shake swing
+};
+function createScratchBehaviour({ group, joints, setPose, emit }) {
+  let state = "off";
+  let t = 0;
+  let starts = 0;
+  let leg = null;
+  let cycle = 0;
+  let shake = 0;
+  let lastCycle = -1;
+  function start() {
+    if (state !== "off") return;
+    leg = starts % 2 === 0 ? "L" : "R";
+    starts++;
+    t = 0;
+    state = "active";
+    setPose("sit");
+  }
+  function setBehavior(name) {
+    if (name === "scratch") start();
+    else stop();
+  }
+  function stop() {
+    state = "off";
+  }
+  function reset() {
+    state = "off";
+    t = 0;
+    starts = 0;
+    leg = null;
+    cycle = 0;
+    shake = 0;
+    lastCycle = -1;
+  }
+  function update(tNow, dt) {
+    if (state !== "active") return;
+    t += dt;
+    const ramp = smooth015(
+      (t - POSES.sit.dur * SCRATCH.rampStart) / SCRATCH.ramp
+    );
+    const cyc = Math.floor(t / SCRATCH.cyclePeriod);
+    if (cyc > lastCycle) {
+      if (ramp > 0.1 && emit) emit("scratch", tNow);
+      lastCycle = cyc;
+    }
+    const p = t / SCRATCH.cyclePeriod % 1;
+    const osc = Math.sin(2 * Math.PI * p);
+    cycle = 0.5 - 0.5 * Math.cos(2 * Math.PI * p);
+    shake = 0.5 + 0.5 * Math.sin(2 * Math.PI * t / SCRATCH.shakePeriod);
+    const s = leg === "L" ? "HL" : "HR";
+    const side = s === "HL" ? 1 : -1;
+    const hip = joints["hip" + s];
+    const knee = joints["knee" + s];
+    hip.rotation.x += ramp * (0.05 - 0.55 * osc);
+    hip.rotation.z += ramp * side * (0.14 + 0.06 * osc);
+    knee.rotation.x += ramp * (-2.125 - 2.675 * osc);
+    joints.spine.rotation.z += ramp * 0.05 * osc;
+    joints.root.rotation.z += ramp * 0.03 * osc;
+    const hs = Math.sin(2 * Math.PI * t / SCRATCH.shakePeriod - Math.PI / 2);
+    joints.head.rotation.y += SCRATCH.shakeAmp * ramp * hs;
+    joints.neck.rotation.y += 0.14 * ramp * hs;
+    joints.tail2.rotation.y += 0.1 * ramp * osc;
+  }
+  return {
+    setBehavior,
+    update,
+    reset,
+    start,
+    stop,
+    active: () => state === "active",
+    info: () => ({ active: state === "active", leg, cycle, shake })
+  };
+}
+
+// src/dog/extras.js
+var clamp016 = (t) => Math.min(1, Math.max(0, t));
+var smooth016 = (t) => {
+  t = clamp016(t);
+  return t * t * (3 - 2 * t);
+};
+var EXTRAS = {
+  stretch: { period: 4.6, pause: 1.2 },
+  yawn: { period: 4.4, pause: 1.4 },
+  tilt: { period: 4.2, pause: 1.3 },
+  sniff: { period: 3.8, pause: 1 }
+};
+var YAWN_PEAK = 0.68;
+var EXTRA_SOUND = { stretch: "huff", yawn: "yawn", tilt: "huff", sniff: "snort" };
+var EXTRA_AT = { stretch: 0.5, yawn: 0.35, tilt: 0.5, sniff: 0.3 };
+var cosinePulse = (phase) => 0.5 - 0.5 * Math.cos(2 * Math.PI * clamp016(phase));
+var holdPulse = (phase) => {
+  phase = clamp016(phase);
+  return Math.min(1, Math.min(phase, 1 - phase) / 0.2);
+};
+var yawnJaw = (phase) => smooth016(phase / 0.3) * (1 - smooth016((phase - 0.5) / 0.5));
+function createExtrasBehaviour({ joints, ears, setPose, setJawOpen, emit }) {
+  let state = "off";
+  let name = null;
+  let t = 0;
+  let passes = 0;
+  let amount = 0;
+  let prevPhase = 0;
+  function start(n) {
+    if (!EXTRAS[n]) return;
+    name = n;
+    t = 0;
+    passes = 0;
+    prevPhase = 0;
+    state = "on";
+    setPose("stand");
+  }
+  function setBehavior(n) {
+    if (EXTRAS[n]) {
+      if (state === "off" || name !== n) start(n);
+    } else {
+      stop();
+    }
+  }
+  function stop() {
+    state = "off";
+    amount = 0;
+    setJawOpen(0);
+  }
+  function reset() {
+    state = "off";
+    name = null;
+    t = 0;
+    passes = 0;
+    amount = 0;
+    prevPhase = 0;
+  }
+  function update(tNow, dt) {
+    if (state !== "on") return;
+    const cfg = EXTRAS[name];
+    t += dt;
+    const total = cfg.period + cfg.pause;
+    if (t >= total) {
+      t -= total;
+      passes++;
+    }
+    const phase = t / cfg.period;
+    const mark = EXTRA_AT[name];
+    if (prevPhase < mark && phase >= mark && emit) emit(EXTRA_SOUND[name], tNow);
+    prevPhase = phase;
+    amount = t < cfg.period ? amountOf(name, phase) : 0;
+    apply(name, amount, phase, t);
+  }
+  function amountOf(n, phase) {
+    return n === "tilt" ? holdPulse(phase) : cosinePulse(phase);
+  }
+  function apply(n, a, phase, t2) {
+    if (n === "stretch") {
+      joints.root.rotation.x += 0.3 * a;
+      joints.root.position.y -= 0.05 * a;
+      joints.spine.rotation.x += 0.07 * a;
+      joints.neck.rotation.x += 0.3 * a;
+      for (const f of ["FL", "FR"]) {
+        joints["hip" + f].rotation.x += -1.15 * a;
+        joints["knee" + f].rotation.x += 0.3 * a;
+      }
+      joints.tail1.rotation.x += 0.35 * a;
+      joints.tail2.rotation.x += 0.2 * a;
+    } else if (n === "yawn") {
+      setJawOpen(YAWN_PEAK * yawnJaw(phase));
+      const j = yawnJaw(phase);
+      joints.neck.rotation.x += -0.16 * j;
+      joints.head.rotation.x += -0.1 * j;
+      joints.chest.rotation.x += -0.05 * j;
+    } else if (n === "tilt") {
+      const dir = passes % 2 === 0 ? 1 : -1;
+      joints.head.rotation.z += 0.5 * a * dir;
+      joints.head.rotation.y += 0.18 * a * dir;
+      joints.neck.rotation.z += 0.12 * a * dir;
+      joints.neck.rotation.y += 0.08 * a * dir;
+      for (const e of ears) e.rotation.z += 0.18 * a;
+    } else if (n === "sniff") {
+      joints.root.rotation.x += 0.36 * a;
+      joints.root.position.y -= 0.1 * a;
+      joints.spine.rotation.x += 0.2 * a;
+      joints.chest.rotation.x += 0.1 * a;
+      joints.neck.rotation.x += 0.7 * a;
+      joints.head.rotation.x += 1 * a;
+      for (const f of ["FL", "FR", "HL", "HR"]) {
+        joints["hip" + f].rotation.x += -0.36 * a;
+        joints["knee" + f].rotation.x += 0.1 * a;
+      }
+      joints.head.rotation.x += 0.07 * Math.sin(2 * Math.PI * 6.5 * t2) * a;
+      joints.head.rotation.y += 0.1 * Math.sin(2 * Math.PI * t2 / 1.3) * a;
+    }
+  }
+  return {
+    setBehavior,
+    update,
+    reset,
+    start,
+    stop,
+    active: () => state === "on",
+    info: () => ({ name: state === "on" ? name : null, amount })
+  };
+}
+
+// src/dog/react.js
+import * as THREE10 from "three";
+var clamp017 = (t) => Math.min(1, Math.max(0, t));
+var smooth017 = (t) => {
+  t = clamp017(t);
+  return t * t * (3 - 2 * t);
+};
+var wrapPi = (a) => {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+};
+var holdPulse2 = (u, dur) => clamp017(Math.min(u, dur - u) / 0.4);
+var REACT_DUR = { wake: 3, skid: 0.95, tilt: 2.2, alert: 1.7 };
+var AX_Y3 = new THREE10.Vector3(0, 1, 0);
+function createReaction({
+  group,
+  joints,
+  ears,
+  run,
+  nap,
+  scratch,
+  extras,
+  emit,
+  getCamPos,
+  onDone
+}) {
+  let last2 = null;
+  let act = null;
+  let taps = 0;
+  const yawOf = () => {
+    const m = group.quaternion;
+    return Math.atan2(2 * (m.w * m.y + m.x * m.z), 1 - 2 * (m.y * m.y + m.x * m.x));
+  };
+  function camAzimuth() {
+    const cam = getCamPos ? getCamPos() : null;
+    if (!cam) return null;
+    const p = group.position;
+    return Math.atan2(cam.x - p.x, cam.z - p.z);
+  }
+  function react(t) {
+    let name = "alert";
+    if (nap.active()) name = "wake";
+    else if (run.runInfo().active) name = "skid";
+    else if (scratch.active()) name = "tilt";
+    if (emit) emit("woof", t);
+    if (name === "wake") {
+      if (emit) emit("snort", t);
+      nap.leave();
+    } else if (name === "skid") {
+      run.setBehavior("idle");
+    } else if (name === "tilt") {
+      scratch.setBehavior("off");
+    } else if (extras.active()) {
+      extras.setBehavior("off");
+    }
+    last2 = { name, t };
+    act = {
+      name,
+      t0: t,
+      dur: REACT_DUR[name],
+      yaw0: yawOf(),
+      dir: taps++ % 2 === 0 ? 1 : -1
+    };
+  }
+  function wakeOverlay(u) {
+    const a = Math.sin(Math.PI * clamp017(u / 1.7));
+    if (a <= 0) return;
+    joints.root.rotation.x += 0.3 * a;
+    joints.root.position.y -= 0.05 * a;
+    joints.spine.rotation.x += 0.07 * a;
+    joints.neck.rotation.x += 0.3 * a;
+    for (const f of ["FL", "FR"]) {
+      joints["hip" + f].rotation.x += -1.15 * a;
+      joints["knee" + f].rotation.x += 0.3 * a;
+    }
+    joints.tail1.rotation.x += 0.35 * a;
+    joints.tail2.rotation.x += 0.2 * a;
+  }
+  function skidOverlay(u) {
+    const a = 1 - smooth017(u / 0.6);
+    if (a > 0) {
+      joints.root.rotation.x -= 0.12 * a;
+      joints.head.rotation.x -= 0.18 * a;
+      joints.tail1.rotation.x -= 0.25 * a;
+    }
+    const az = camAzimuth();
+    if (az !== null) {
+      const e = smooth017(u / 0.55);
+      const yaw = act.yaw0 + wrapPi(az - act.yaw0) * e;
+      group.quaternion.setFromAxisAngle(AX_Y3, yaw);
+    }
+  }
+  function tiltOverlay(u) {
+    const a = holdPulse2(u, act.dur);
+    const d = act.dir;
+    joints.head.rotation.z += 0.55 * a * d;
+    joints.head.rotation.y += 0.16 * a * d;
+    joints.neck.rotation.z += 0.13 * a * d;
+    if (ears[1]) ears[1].rotation.z += 0.2 * a;
+  }
+  function alertOverlay(u) {
+    const a = holdPulse2(u, act.dur);
+    const az = camAzimuth();
+    const turn = az === null ? 0 : Math.max(-1, Math.min(1, wrapPi(az - act.yaw0))) * 0.7;
+    const w = turn * a;
+    joints.neck.rotation.y += w * 0.4;
+    joints.head.rotation.y += w * 0.6;
+    joints.head.rotation.x -= 0.06 * a;
+  }
+  function update(t, dt) {
+    if (!act) return;
+    const u = t - act.t0;
+    if (u >= act.dur) {
+      act = null;
+      if (onDone) onDone(t);
+      return;
+    }
+    if (act.name === "wake") wakeOverlay(u);
+    else if (act.name === "skid") skidOverlay(u);
+    else if (act.name === "tilt") tiltOverlay(u);
+    else alertOverlay(u);
+  }
+  function reset() {
+    last2 = null;
+    act = null;
+    taps = 0;
+  }
+  return {
+    react,
+    update,
+    reset,
+    // The most recent tap reaction {name, t}, or null before the first tap.
+    info: () => last2 ? { name: last2.name, t: last2.t } : null
+  };
+}
+
+// src/dog/machine.js
+var ACTIVITIES = [
+  "nap",
+  "run",
+  "scratch",
+  "stretch",
+  "yawn",
+  "tilt",
+  "sniff"
+];
+var EXTRA_NAMES = /* @__PURE__ */ new Set(["stretch", "yawn", "tilt", "sniff"]);
+var CHOOSER = {
+  seed: (SEED ^ 202428069) >>> 0,
+  idleMin: 10.5,
+  idleJitter: 3,
+  durations: {
+    nap: [38, 20],
+    run: [18, 14],
+    scratch: [9, 6],
+    stretch: [5, 3],
+    yawn: [5, 3],
+    tilt: [5, 3],
+    sniff: [6, 4]
+  }
+};
+function createBehaviourMachine({
+  group,
+  joints,
+  ears,
+  center,
+  home,
+  napSpots,
+  setPose,
+  setJawOpen,
+  phil,
+  emit,
+  getCamPos
+}) {
+  const run = createRunBehaviour({ group, joints, ears, center, home, setPose, emit });
+  const nap = createNapBehaviour({ group, joints, setPose, ...napSpots, emit });
+  const scratch = createScratchBehaviour({ group, joints, setPose, emit });
+  const extras = createExtrasBehaviour({ joints, ears, setPose, setJawOpen, emit });
+  const reaction = createReaction({
+    group,
+    joints,
+    ears,
+    run,
+    nap,
+    scratch,
+    extras,
+    emit,
+    getCamPos,
+    onDone: (t) => pickAfterReaction(t)
+  });
+  let rng = mulberry32(CHOOSER.seed);
+  let current = "idle";
+  let auto = true;
+  let choices = [];
+  let pending = null;
+  let idleDelay = CHOOSER.idleMin;
+  let tIdle = 0;
+  let tIn = 0;
+  let duration = 0;
+  let tNow = 0;
+  let sinceSession = 0;
+  function startNow(name) {
+    if (name === "nap") {
+      run.setBehavior("idle");
+      scratch.setBehavior("off");
+      extras.setBehavior("off");
+      setPose("stand");
+      nap.start();
+    } else if (name === "run") {
+      scratch.setBehavior("off");
+      extras.setBehavior("off");
+      run.setBehavior("run");
+    } else if (name === "scratch") {
+      run.setBehavior("idle");
+      extras.setBehavior("off");
+      scratch.setBehavior("scratch");
+    } else if (name === "philosophy") {
+      run.setBehavior("idle");
+      scratch.setBehavior("off");
+      extras.setBehavior("off");
+    } else if (EXTRA_NAMES.has(name)) {
+      run.setBehavior("idle");
+      scratch.setBehavior("off");
+      extras.setBehavior(name);
+    } else {
+      run.setBehavior("idle");
+      scratch.setBehavior("off");
+      extras.setBehavior("off");
+      setPose("stand");
+    }
+  }
+  function beginPhilosophy(t) {
+    current = "philosophy";
+    tIn = 0;
+    startNow("philosophy");
+    if (phil) {
+      sinceSession = 0;
+      phil.start(t);
+    }
+  }
+  function adopt(name) {
+    if (name === "philosophy") {
+      if (nap.active()) {
+        current = "philosophy";
+        tIn = 0;
+        pending = name;
+        nap.leave();
+        return;
+      }
+      beginPhilosophy(tNow);
+      return;
+    }
+    current = name;
+    tIn = 0;
+    if (nap.active()) {
+      if (name === "nap") return;
+      pending = name;
+      if (nap.info().state !== "wake") nap.leave();
+    } else {
+      pending = null;
+      startNow(name);
+    }
+  }
+  function setBehavior(name) {
+    name = name || "idle";
+    if (name !== "philosophy") auto = false;
+    adopt(name);
+  }
+  function pick(t) {
+    if (phil && auto && !nap.active() && phil.wantsNow(t, sinceSession)) {
+      beginPhilosophy(t);
+      return;
+    }
+    pickActivity(t);
+  }
+  function pickActivity(t) {
+    const pool = ACTIVITIES.filter((a) => a !== current);
+    const name = pool[Math.floor(rng() * pool.length)];
+    choices.push(name);
+    sinceSession++;
+    adopt(name);
+    const [base, jitter] = CHOOSER.durations[name];
+    duration = base + rng() * jitter;
+  }
+  function pickAfterReaction(t) {
+    if (current === "philosophy") return;
+    pickActivity(t);
+  }
+  function update(t, dt) {
+    tNow = t;
+    run.update(t, dt);
+    const waking = nap.info().state === "wake";
+    nap.update(t, dt);
+    scratch.update(t, dt);
+    extras.update(t, dt);
+    reaction.update(t, dt);
+    if (waking && nap.info().state !== "wake" && pending) {
+      const name = pending;
+      pending = null;
+      if (name === "philosophy") beginPhilosophy(t);
+      else startNow(name);
+    }
+    if (current === "philosophy") {
+      if (phil && phil.update(t, dt)) pick(t);
+      return;
+    }
+    if (!auto || pending) return;
+    if (current === "idle") {
+      tIdle += dt;
+      if (tIdle >= idleDelay) pick(t);
+    } else {
+      tIn += dt;
+      if (tIn >= duration) pick(t);
+    }
+  }
+  function reset(initial) {
+    rng = mulberry32(CHOOSER.seed);
+    current = initial || "idle";
+    auto = !initial || initial === "idle" || initial === "philosophy";
+    choices = [];
+    pending = null;
+    idleDelay = CHOOSER.idleMin + rng() * CHOOSER.idleJitter;
+    tIdle = 0;
+    tIn = 0;
+    duration = 0;
+    sinceSession = 0;
+    nap.reset();
+    scratch.reset();
+    extras.reset();
+    reaction.reset();
+    if (phil) phil.reset();
+    if (initial === "philosophy") {
+      run.reset("idle");
+      beginPhilosophy(0);
+    } else if (initial === "nap") {
+      run.reset("idle");
+      nap.start();
+    } else if (initial && initial !== "idle" && initial !== "run") {
+      run.reset(initial);
+      startNow(initial);
+    } else {
+      run.reset(initial);
+    }
+  }
+  return {
+    setBehavior,
+    update,
+    reset,
+    behavior: () => current,
+    runInfo: () => run.runInfo(),
+    napInfo: () => nap.info(),
+    scratchInfo: () => scratch.info(),
+    extraInfo: () => extras.info(),
+    choices: () => choices.slice(),
+    // The tap reaction (t014): fire it at sim time t, and read the most
+    // recent one back.
+    react: (t) => reaction.react(t),
+    reaction: () => reaction.info()
+  };
+}
+
+// src/dog/body.js
+import * as THREE11 from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+var clamp018 = (t) => Math.min(1, Math.max(0, t));
+var smooth018 = (t) => {
+  t = clamp018(t);
+  return t * t * (3 - 2 * t);
+};
+var bump2 = (x, c, s) => Math.exp(-(((x - c) / s) ** 2));
+var COAT_LIGHT = new THREE11.Color(13212262);
+var COAT_DEEP = new THREE11.Color(10115626);
+var HEAD_TINT = new THREE11.Color(12559243);
+var COAT_WHITE = new THREE11.Color(15327958);
+var TOE_BROWN = new THREE11.Color(8016435);
+var MUZZLE_GREYBROWN = new THREE11.Color(7300957);
+var LIP_GREY = new THREE11.Color(7038041);
+var CHIN_GREY = new THREE11.Color(9404786);
+var BROWN_TOES = /* @__PURE__ */ new Set(["FL", "HR"]);
+function deformTorso(geo) {
+  const pos = geo.attributes.position;
+  const v = new THREE11.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const { x, y, z } = v;
+    let w = 0.125 + 0.11 * bump2(z, 0.52, 0.48) + 0.075 * bump2(z, -0.62, 0.4);
+    w *= 1 - 0.28 * bump2(z, -0.08, 0.28);
+    const hTop = 0.185 + 0.035 * bump2(z, 0.45, 0.4) + 0.012 * bump2(z, -0.7, 0.4);
+    const hBot = 0.115 + 0.14 * smooth018((z + 0.3) / 0.9);
+    pos.setXYZ(i, x * w, y >= 0 ? y * hTop : y * hBot, z * 0.41);
+  }
+  geo.computeVertexNormals();
+}
+function mass(sx, sy, sz, x, y, z) {
+  const g = new THREE11.SphereGeometry(1, 18, 14);
+  g.scale(sx, sy, sz);
+  g.translate(x, y, z);
+  return g;
+}
+function buildBody(group, coatMat, headNode) {
+  const meshes = [];
+  function part(geo, tag, pos, rot) {
+    const m = new THREE11.Mesh(geo, coatMat);
+    if (pos) m.position.set(...pos);
+    if (rot) m.rotation.set(...rot);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.userData.tag = tag;
+    group.add(m);
+    meshes.push(m);
+    return m;
+  }
+  const torsoGeo = new THREE11.SphereGeometry(1, 40, 28);
+  deformTorso(torsoGeo);
+  const masses = [torsoGeo];
+  for (const sx of [-1, 1]) {
+    masses.push(mass(0.1, 0.125, 0.115, sx * 0.125, 0.05, 0.13));
+    masses.push(mass(0.09, 0.1, 0.095, sx * 0.06, -0.16, 0.24));
+  }
+  const torso = part(mergeGeometries(masses), "torso", [0, 0.47, 0]);
+  const neckGeo = new THREE11.CylinderGeometry(0.085, 0.135, 0.4, 20);
+  neckGeo.translate(0, -0.06, 0);
+  const neck = part(neckGeo, "neck", [0, 0.7, 0.33], [0.785, 0, 0]);
+  for (const sx of [-1, 1]) {
+    const jowl = new THREE11.SphereGeometry(1, 16, 12);
+    jowl.scale(0.06, 0.07, 0.075);
+    const m = new THREE11.Mesh(jowl, coatMat);
+    m.position.set(sx * 0.095, -0.075, 0.05);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.userData.tag = "head";
+    headNode.add(m);
+    meshes.push(m);
+  }
+  const tailSegs = [];
+  {
+    const base = new THREE11.Vector3(0, 0.545, -0.3);
+    const lens = [0.19, 0.17, 0.14];
+    const radii = [
+      [0.034, 0.024],
+      [0.024, 0.015],
+      [0.015, 4e-3]
+    ];
+    const bends = [-2.05, -0.3, -0.35];
+    let acc = 0;
+    for (let i = 0; i < 3; i++) {
+      acc += bends[i];
+      const q = new THREE11.Quaternion().setFromEuler(new THREE11.Euler(acc, 0, 0));
+      const geo = new THREE11.CylinderGeometry(
+        radii[i][1],
+        radii[i][0],
+        lens[i],
+        10,
+        6
+      );
+      geo.translate(0, lens[i] / 2, 0);
+      tailSegs.push(part(geo, "tail", [base.x, base.y, base.z], [acc, 0, 0]));
+      base.add(new THREE11.Vector3(0, lens[i], 0).applyQuaternion(q));
+    }
+  }
+  const legParts = { FL: {}, FR: {}, HL: {}, HR: {} };
+  for (const sx of [-1, 1]) {
+    const side = sx > 0 ? "L" : "R";
+    const pawGeoF = new THREE11.SphereGeometry(1, 16, 12);
+    pawGeoF.scale(0.06, 0.042, 0.08);
+    const pawGeoH = new THREE11.SphereGeometry(1, 16, 12);
+    pawGeoH.scale(0.056, 0.04, 0.076);
+    const shoulderGeo = new THREE11.SphereGeometry(1, 16, 12);
+    shoulderGeo.scale(0.088, 0.115, 0.098);
+    const fUpper = part(shoulderGeo, "legFront", [sx * 0.15, 0.4, 0.26]);
+    const fShank = part(
+      new THREE11.CylinderGeometry(0.055, 0.065, 0.3, 12),
+      "legFront",
+      [sx * 0.15, 0.22, 0.27]
+    );
+    const fPaw = part(pawGeoF, "legFront", [sx * 0.15, 0.045, 0.3]);
+    fPaw.userData.paw = "F" + side;
+    fPaw.userData.pawX = sx * 0.15;
+    fPaw.userData.pawZ = 0.3;
+    legParts["F" + side] = { upper: fUpper, shank: fShank, paw: fPaw };
+    const thighGeo = new THREE11.SphereGeometry(1, 16, 14);
+    thighGeo.scale(0.1, 0.145, 0.13);
+    const hUpper = part(thighGeo, "legHind", [sx * 0.155, 0.38, -0.26]);
+    const hThighGeo = new THREE11.CylinderGeometry(0.058, 0.07, 0.24, 12);
+    hThighGeo.translate(0, 0.12, 0);
+    const hThigh = part(
+      hThighGeo,
+      "legHind",
+      [sx * 0.165, 0.38, -0.26],
+      [Math.PI + 0.14, 0, 0]
+    );
+    const hShank = part(
+      new THREE11.CylinderGeometry(0.048, 0.058, 0.26, 12),
+      "legHind",
+      [sx * 0.165, 0.16, -0.3],
+      [0.15, 0, 0]
+    );
+    const hPaw = part(pawGeoH, "legHind", [sx * 0.165, 0.042, -0.26]);
+    hPaw.userData.paw = "H" + side;
+    hPaw.userData.pawX = sx * 0.165;
+    hPaw.userData.pawZ = -0.26;
+    legParts["H" + side] = {
+      upper: hUpper,
+      thigh: hThigh,
+      shank: hShank,
+      paw: hPaw
+    };
+  }
+  return { torso, neck, tailSegs, legParts, meshes };
+}
+function paintMarkings(group) {
+  const counts = { blaze: 0, bib: 0, paws: 0, stripe: 0, brownToes: 0 };
+  const brownPerPaw = {};
+  const coatSum = { back: [0, 0, 0], side: [0, 0, 0], head: [0, 0, 0] };
+  const coatN = { back: 0, side: 0, head: 0 };
+  let maxHeadHalfWidth = 0;
+  group.updateMatrixWorld(true);
+  const invGroup = new THREE11.Matrix4().copy(group.matrixWorld).invert();
+  const local = new THREE11.Matrix4();
+  const p = new THREE11.Vector3();
+  group.traverse((m) => {
+    if (!m.isMesh || !m.material.vertexColors) return;
+    if (m.userData.tag === "ear") return;
+    local.multiplyMatrices(invGroup, m.matrixWorld);
+    const pos = m.geometry.attributes.position;
+    const col = new Float32Array(pos.count * 3);
+    const c = new THREE11.Color();
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(local);
+      const tag = m.userData.tag;
+      const topness = smooth018((p.y - 0.36) / 0.26);
+      const side = smooth018((Math.abs(p.x) - 0.06) / 0.16);
+      let depth = Math.min(1, topness * 0.75 + side * 0.45);
+      if (tag === "legFront" || tag === "legHind") depth *= 0.55;
+      c.copy(COAT_LIGHT).lerp(COAT_DEEP, depth);
+      let stripeW = 0;
+      if (tag === "head") {
+        c.lerp(HEAD_TINT, 0.5);
+        maxHeadHalfWidth = Math.max(maxHeadHalfWidth, Math.abs(p.x));
+        const central = 1 - smooth018((Math.abs(p.x) - 4e-3) / 0.018);
+        const front = smooth018((p.z - 0.5) / 0.06);
+        const band = smooth018((p.y - 0.79) / 0.03) * (1 - smooth018((p.y - 0.92) / 0.04));
+        stripeW = central * front * band;
+        if (stripeW > 0.55) counts.stripe++;
+        c.lerp(COAT_WHITE, 0.38 * stripeW);
+        if (stripeW < 0.5) {
+          coatSum.head[0] += c.r;
+          coatSum.head[1] += c.g;
+          coatSum.head[2] += c.b;
+          coatN.head++;
+        }
+      } else if (tag === "muzzle") {
+        c.lerp(MUZZLE_GREYBROWN, 0.9);
+      } else if (tag === "lowerLip") {
+        c.lerp(LIP_GREY, 0.8);
+      } else if (tag === "jaw") {
+        c.lerp(CHIN_GREY, 0.55);
+      } else if (tag === "wrinkle") {
+        c.lerp(HEAD_TINT, 0.5);
+      }
+      let white = 0;
+      if (tag === "torso") {
+        const front = smooth018((p.z - 0.1) / 0.26);
+        const widen = 0.13 * (1 - smooth018((p.y - 0.26) / 0.3));
+        const central = 1 - smooth018((Math.abs(p.x) - 0.02 - widen) / 0.13);
+        white = front * central;
+        if (white > 0.55) {
+          if (p.y > 0.42) counts.blaze++;
+          else if (p.y < 0.42 && Math.abs(p.x) < 0.2) counts.bib++;
+        }
+        if (white < 0.25) {
+          const which = topness > 0.62 && side < 0.5 ? "back" : side > 0.55 ? "side" : null;
+          if (which) {
+            coatSum[which][0] += c.r;
+            coatSum[which][1] += c.g;
+            coatSum[which][2] += c.b;
+            coatN[which]++;
+          }
+        }
+      }
+      const pawW = 1 - smooth018((p.y - 0.075) / 0.075);
+      if (pawW > 0.6 && (tag === "legFront" || tag === "legHind")) counts.paws++;
+      const wht = Math.max(white, pawW);
+      c.lerp(COAT_WHITE, wht);
+      if (BROWN_TOES.has(m.userData.paw)) {
+        const d = Math.hypot(
+          p.x - (m.userData.pawX + Math.sign(m.userData.pawX) * 0.03),
+          p.y - 0.045,
+          p.z - (m.userData.pawZ + 0.04)
+        );
+        const toe = 1 - smooth018((d - 0.03) / 0.03);
+        if (toe > 0.5) brownPerPaw[m.userData.paw] = (brownPerPaw[m.userData.paw] || 0) + 1;
+        c.lerp(TOE_BROWN, toe);
+      }
+      col[i * 3] = c.r;
+      col[i * 3 + 1] = c.g;
+      col[i * 3 + 2] = c.b;
+    }
+    m.geometry.setAttribute("color", new THREE11.BufferAttribute(col, 3));
+  });
+  counts.brownToes = Object.values(brownPerPaw).filter((n) => n >= 6).length;
+  const to255 = (sum, n) => {
+    const c = new THREE11.Color(
+      n ? sum[0] / n : 0,
+      n ? sum[1] / n : 0,
+      n ? sum[2] / n : 0
+    );
+    c.convertLinearToSRGB();
+    return {
+      r: Math.round(c.r * 255),
+      g: Math.round(c.g * 255),
+      b: Math.round(c.b * 255)
+    };
+  };
+  return {
+    counts,
+    maxHeadHalfWidth,
+    coat: {
+      back: to255(coatSum.back, coatN.back),
+      side: to255(coatSum.side, coatN.side),
+      head: to255(coatSum.head, coatN.head)
+    }
+  };
+}
+
+// src/dog/model.js
+var POE_POS = { x: -0.72, y: 0, z: 0.25 };
+function buildPoe(scene2, opts = {}) {
+  const group = new THREE12.Group();
+  group.position.set(POE_POS.x, POE_POS.y, POE_POS.z);
+  scene2.add(group);
+  const coatMat = new THREE12.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.88,
+    metalness: 0
+  });
+  const face = buildFace(group, coatMat, POE_POS);
+  const body = buildBody(group, coatMat, face.headNode);
+  const glasses = buildGlasses({ headNode: face.headNode, fitMeshes: face.fitMeshes });
+  face.headNode.add(glasses.group);
+  const rig = buildRig(group, {
+    torso: body.torso,
+    neck: body.neck,
+    tail: body.tailSegs,
+    legs: body.legParts,
+    headNode: face.headNode,
+    jawPivot: face.jawPivot,
+    ears: face.ears
+  });
+  const behaviours = createBehaviourMachine({
+    group,
+    joints: rig.joints,
+    ears: rig.ears,
+    center: opts.ottomanAt || { x: 0.15, z: 1.15 },
+    home: POE_POS,
+    napSpots: opts.napSpots || {
+      seat: { x: 0.4, y: 0.54, z: -2.72 },
+      front: { x: 0.4, z: -1.8 }
+    },
+    setPose: rig.setPose,
+    setJawOpen: face.setJawOpen,
+    // Philosopher mode (t012): the session's dog side (sit, glasses, mouth)
+    // and its automatic trigger live outside; the machine routes and times.
+    phil: opts.philosopher || null,
+    // Generated sound (t013): the behaviours log their sound events here.
+    emit: opts.emit || null,
+    // The camera position (t014): what a tap reaction turns towards.
+    getCamPos: opts.getCamPos || null
+  });
+  behaviours.reset(opts.initialBehavior);
+  const paint = paintMarkings(group);
+  const counts = paint.counts;
+  const pickMeshes = [];
+  group.traverse((o) => {
+    if (o.isMesh) pickMeshes.push(o);
+  });
+  const _ray = new THREE12.Raycaster();
+  const _ndc = new THREE12.Vector2();
+  function hitTest(camera2, ndcX, ndcY) {
+    if (!pickMeshes.length) return false;
+    group.updateWorldMatrix(true, true);
+    _ndc.set(ndcX, ndcY);
+    _ray.setFromCamera(_ndc, camera2);
+    return _ray.intersectObjects(pickMeshes, false).length > 0;
+  }
+  let chestTop = -1;
+  let chestBot = 1;
+  {
+    const pos = body.torso.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const z = pos.getZ(i);
+      if (z < 0.1 || z > 0.32) continue;
+      const y = pos.getY(i) + 0.47;
+      if (y > chestTop) chestTop = y;
+      if (y < chestBot) chestBot = y;
+    }
+  }
+  const girth = (geo) => {
+    geo.computeBoundingBox();
+    return geo.boundingBox.max.x - geo.boundingBox.min.x;
+  };
+  let legMeshes = 0;
+  let tail = false;
+  let head = false;
+  let allCast = true;
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    if (!o.castShadow) allCast = false;
+    const tag = o.userData.tag;
+    if (tag === "legFront" || tag === "legHind") legMeshes++;
+    if (tag === "tail") tail = true;
+    if (tag === "head") head = true;
+  });
+  const build = {
+    legs: legMeshes,
+    tail,
+    head,
+    muscular: girth(body.legParts.FL.upper.geometry) >= 0.16 && girth(body.legParts.HL.upper.geometry) >= 0.19 && girth(body.neck.geometry) >= 0.24,
+    deepChest: chestTop - chestBot >= 0.44,
+    broadHead: paint.maxHeadHalfWidth * 2 >= 0.3
+  };
+  return {
+    group,
+    // Static camera presets: body (slightly raised three-quarter front of
+    // the whole body, floor and shadow around him) and face (close,
+    // slightly three-quarter front centred on the face).
+    presets: {
+      ...face.presets,
+      body: {
+        pos: [POE_POS.x + 1.42, 1.25, POE_POS.z + 0.92],
+        target: [POE_POS.x - 0.03, 0.3, POE_POS.z - 0.03]
+      },
+      // Side view for tuning pose silhouettes (not part of the directed
+      // camera; checks never use it).
+      side: {
+        pos: [POE_POS.x + 2, 0.5, POE_POS.z + 0.1],
+        target: [POE_POS.x, 0.32, POE_POS.z]
+      },
+      // The run view (t008): static, raised three-quarter shot framing the
+      // ottoman and the whole ring Poe runs on, close enough that the gait,
+      // the lean and the ears read.
+      ...opts.ottomanAt ? {
+        run: {
+          pos: [opts.ottomanAt.x + 1.7, 1.35, opts.ottomanAt.z + 1.9],
+          target: [opts.ottomanAt.x, 0.3, opts.ottomanAt.z]
+        }
+      } : {}
+    },
+    position() {
+      return { x: group.position.x, y: group.position.y, z: group.position.z };
+    },
+    build: () => ({ ...build }),
+    castsShadow() {
+      return allCast;
+    },
+    markings() {
+      return {
+        blaze: counts.blaze > 25,
+        bib: counts.bib > 25,
+        paws: counts.paws > 25,
+        brownToes: counts.brownToes
+      };
+    },
+    coat: () => paint.coat,
+    // The face (t005): which features are modelled, and the jaw state.
+    face() {
+      const f = face.face();
+      f.stripe = counts.stripe > 8;
+      return f;
+    },
+    jaw() {
+      return face.jaw();
+    },
+    setJawOpen(x) {
+      face.setJawOpen(x);
+    },
+    setMouthShape(name) {
+      face.setMouthShape(name);
+    },
+    // The glasses (t006): on/off state, info for checks, and the toggle.
+    glasses: () => glasses.on(),
+    glassesInfo: () => glasses.info(),
+    setGlasses: (on) => glasses.setGlasses(on),
+    // The rig (t007): current pose, joint hierarchy, procedural life
+    // layers, and the pose transition setter.
+    pose: () => rig.pose(),
+    rigInfo: () => rig.rigInfo(),
+    life: () => rig.life(),
+    setPose: (name) => rig.setPose(name),
+    worldOf: (name) => rig.worldOf(name),
+    // The behaviours (t008): current activity, run state, setter. The
+    // scratch (t010), the quiet extras (t010) and the chooser's pick log.
+    behavior: () => behaviours.behavior(),
+    run: () => behaviours.runInfo(),
+    scratch: () => behaviours.scratchInfo(),
+    extra: () => behaviours.extraInfo(),
+    choices: () => behaviours.choices(),
+    setBehavior: (name) => behaviours.setBehavior(name),
+    // The tap reaction (t014): fire it at sim time t (from a pointer tap on
+    // the body), and read the most recent one back for the checks.
+    react: (t) => behaviours.react(t),
+    reaction: () => behaviours.reaction(),
+    hitTest,
+    reset() {
+      rig.reset();
+      face.resetJaw();
+      behaviours.reset(opts.initialBehavior);
+    },
+    update(t, dt) {
+      face.updateJaw(dt);
+      glasses.update(dt);
+      rig.update(t);
+      behaviours.update(t, dt);
+    }
+  };
+}
+
+// src/camera/director.js
+import * as THREE13 from "three";
+var DEG = Math.PI / 180;
+var TAU = Math.PI * 2;
+var BASE_FOV = 50;
+var REF_ASPECT = 16 / 9;
+var MAX_FOV = 65;
+var GLIDE_S = 2.2;
+function fovForAspect(aspect) {
+  if (!(aspect < REF_ASPECT)) return BASE_FOV;
+  const tanH = Math.tan(BASE_FOV * 0.5 * DEG) * REF_ASPECT;
+  return Math.min(2 * Math.atan(tanH / aspect) / DEG, MAX_FOV);
+}
+function smooth019(t) {
+  t = Math.min(1, Math.max(0, t));
+  return t * t * t * (t * (t * 6 - 15) + 10);
+}
+var DRIFT = {
+  pos: [
+    { a: 0.3, period: 47 },
+    // x: the main slide across the room
+    { a: 0.09, period: 61 },
+    // y: a gentle rise and fall
+    { a: 0.16, period: 83 }
+    // z: a slow push in and out
+  ],
+  tgt: [
+    { a: 0.1, period: 53 },
+    { a: 0.05, period: 71 },
+    { a: 0, period: 1 }
+  ]
+};
+var FOLLOW = { margin: 0.72, gain: 1, tau: 1.4, maxShift: 1.2 };
+function createDirector(camera2, { wide, face, getSubject, getHead }) {
+  const widePos = new THREE13.Vector3(...wide.pos);
+  const wideTgt = new THREE13.Vector3(...wide.target);
+  const facePos = new THREE13.Vector3(...face.pos);
+  const faceTgt = new THREE13.Vector3(...face.target);
+  let faceOffPos = null;
+  let faceOffTgt = null;
+  let faceBaseDist = 0;
+  if (getHead) {
+    const h = getHead();
+    if (h && Number.isFinite(h.x)) {
+      faceOffPos = new THREE13.Vector3(
+        face.pos[0] - h.x,
+        face.pos[1] - h.y,
+        face.pos[2] - h.z
+      );
+      faceOffTgt = new THREE13.Vector3(
+        face.target[0] - h.x,
+        face.target[1] - h.y,
+        face.target[2] - h.z
+      );
+      faceBaseDist = faceOffPos.length();
+    }
+  }
+  const FACE_WIDTH_MIN = 0.5;
+  let staticMode = false;
+  let initialStatic = false;
+  let shot = "wide";
+  let glide = null;
+  const follow = new THREE13.Vector3();
+  const curPos = new THREE13.Vector3();
+  const curTgt = new THREE13.Vector3();
+  const posePos = new THREE13.Vector3();
+  const poseTgt = new THREE13.Vector3();
+  const desired = new THREE13.Vector3();
+  const right = new THREE13.Vector3();
+  const up = new THREE13.Vector3();
+  const ndc = new THREE13.Vector3();
+  const subjPos = new THREE13.Vector3();
+  const _fq = new THREE13.Quaternion();
+  const _fe = new THREE13.Euler();
+  const _fv = new THREE13.Vector3();
+  let following = false;
+  let tNow = 0;
+  camera2.updateMatrixWorld();
+  function widePose(t) {
+    const px = DRIFT.pos[0].a * (1 - Math.cos(TAU * t / DRIFT.pos[0].period));
+    const py = DRIFT.pos[1].a * (1 - Math.cos(TAU * t / DRIFT.pos[1].period));
+    const pz = DRIFT.pos[2].a * (1 - Math.cos(TAU * t / DRIFT.pos[2].period));
+    const tx = DRIFT.tgt[0].a * (1 - Math.cos(TAU * t / DRIFT.tgt[0].period));
+    const ty = DRIFT.tgt[1].a * (1 - Math.cos(TAU * t / DRIFT.tgt[1].period));
+    posePos.set(widePos.x + px, widePos.y + py, widePos.z + pz);
+    poseTgt.set(wideTgt.x + tx, wideTgt.y + ty, wideTgt.z);
+  }
+  function followDesired() {
+    const p = getSubject();
+    if (!p) return false;
+    subjPos.set(p.x, p.y + 0.35, p.z);
+    ndc.copy(subjPos).project(camera2);
+    if (!Number.isFinite(ndc.x) || !Number.isFinite(ndc.y)) return false;
+    const cx = Math.min(FOLLOW.margin, Math.max(-FOLLOW.margin, ndc.x));
+    const cy = Math.min(FOLLOW.margin, Math.max(-FOLLOW.margin, ndc.y));
+    const ex = ndc.x - cx;
+    const ey = ndc.y - cy;
+    if (ex === 0 && ey === 0) return false;
+    const dist = camera2.position.distanceTo(subjPos);
+    const halfH = dist * Math.tan(camera2.fov * 0.5 * DEG);
+    const halfW = halfH * camera2.aspect;
+    right.set(1, 0, 0).applyQuaternion(camera2.quaternion);
+    up.set(0, 1, 0).applyQuaternion(camera2.quaternion);
+    desired.copy(right).multiplyScalar(ex * FOLLOW.gain * halfW).addScaledVector(up, ey * FOLLOW.gain * halfH);
+    if (desired.length() > FOLLOW.maxShift) {
+      desired.setLength(FOLLOW.maxShift);
+    }
+    return true;
+  }
+  return {
+    // A cam= URL preset was placed immediately: the director stops moving
+    // the camera (it still adapts the field of view).
+    setStatic(on) {
+      staticMode = on;
+      initialStatic = on;
+      if (on) {
+        glide = null;
+        follow.set(0, 0, 0);
+        following = false;
+      }
+    },
+    // Begin a smooth glide to the named shot ("wide" or "face"); it
+    // completes in about GLIDE_S seconds. The shot name switches at once;
+    // the pose blends with easing.
+    setShot(name) {
+      if (name !== "wide" && name !== "face") return;
+      staticMode = false;
+      if (name === shot && !glide) return;
+      glide = { pos: curPos.clone(), tgt: curTgt.clone(), start: tNow };
+      shot = name;
+    },
+    // Back to the initial state (used by debug.restart()).
+    reset() {
+      staticMode = initialStatic;
+      shot = "wide";
+      glide = null;
+      follow.set(0, 0, 0);
+      following = false;
+      if (staticMode) return;
+      widePose(0);
+      curPos.copy(posePos);
+      curTgt.copy(poseTgt);
+    },
+    info() {
+      return {
+        shot: staticMode ? "static" : shot,
+        fov: camera2.fov,
+        following
+      };
+    },
+    update(t, dt) {
+      tNow = t;
+      const fov = fovForAspect(window.innerWidth / window.innerHeight);
+      if (camera2.fov !== fov) {
+        camera2.fov = fov;
+        camera2.updateProjectionMatrix();
+      }
+      if (staticMode) return;
+      if (shot === "wide") {
+        widePose(t);
+      } else {
+        const h = getHead ? getHead() : null;
+        if (h && faceOffPos && Number.isFinite(h.x)) {
+          _fe.set(h.rx, h.ry, h.rz);
+          _fq.setFromEuler(_fe);
+          _fv.copy(faceOffPos).applyQuaternion(_fq);
+          const dReq = FACE_WIDTH_MIN / (2 * Math.tan(camera2.fov * 0.5 * DEG) * Math.max(0.2, camera2.aspect));
+          _fv.multiplyScalar(Math.max(1, dReq / faceBaseDist));
+          posePos.set(h.x + _fv.x, h.y + _fv.y, h.z + _fv.z);
+          _fv.copy(faceOffTgt).applyQuaternion(_fq);
+          poseTgt.set(h.x + _fv.x, h.y + _fv.y, h.z + _fv.z);
+        } else {
+          posePos.copy(facePos);
+          poseTgt.copy(faceTgt);
+        }
+      }
+      let pos = posePos;
+      let tgt = poseTgt;
+      if (glide) {
+        const s = smooth019((t - glide.start) / GLIDE_S);
+        pos = new THREE13.Vector3().lerpVectors(glide.pos, posePos, s);
+        tgt = new THREE13.Vector3().lerpVectors(glide.tgt, poseTgt, s);
+        if (s >= 1) glide = null;
+      }
+      if (shot === "wide" && !glide) {
+        const active = followDesired();
+        const k = 1 - Math.exp(-dt / FOLLOW.tau);
+        if (active) follow.lerp(desired, k);
+        else follow.multiplyScalar(1 - k);
+        following = follow.lengthSq() > 4e-4;
+        pos = pos.clone().addScaledVector(follow, 0.5);
+        tgt = tgt.clone().add(follow);
+      } else if (follow.lengthSq() > 4e-4) {
+        follow.multiplyScalar(Math.exp(-dt / 0.6));
+        following = follow.lengthSq() > 4e-4;
+      } else {
+        following = false;
+      }
+      curPos.copy(pos);
+      curTgt.copy(tgt);
+      camera2.position.copy(pos);
+      camera2.lookAt(tgt);
+      camera2.updateMatrixWorld();
+    }
+  };
+}
+
+// src/quotes.js
+function syllablesOf(word) {
+  const w = word.toLowerCase().replace(/[^a-z]/g, "");
+  if (!w) return 1;
+  const groups = w.match(/[aeiouy]+/g);
+  return groups ? groups.length : 1;
+}
+function parseQuotes(text) {
+  const out = [];
+  for (const line of text.split("\n")) {
+    const t = line.trim();
+    if (!t) continue;
+    const bar = t.lastIndexOf("|");
+    if (bar < 0) continue;
+    const quote = t.slice(0, bar).trim();
+    const author = t.slice(bar + 1).trim();
+    if (!quote || !author) continue;
+    const words = quote.split(/\s+/);
+    out.push({
+      quote,
+      author,
+      words,
+      syllables: words.map(syllablesOf)
+    });
+  }
+  return out;
+}
+function createQuoteBag(quotes2, seed) {
+  const total = quotes2.length;
+  let rng = mulberry32((seed == null ? SEED : seed) >>> 0);
+  let order = [];
+  let pos = 0;
+  let used = /* @__PURE__ */ new Set();
+  let pinned = null;
+  function refill() {
+    order = quotes2.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const t = order[i];
+      order[i] = order[j];
+      order[j] = t;
+    }
+    pos = 0;
+    used = /* @__PURE__ */ new Set();
+  }
+  refill();
+  return {
+    total: () => total,
+    get: (i) => quotes2[i],
+    // Use index n for the next draw and mark it shown this cycle.
+    pin(n) {
+      if (n >= 0 && n < total) {
+        pinned = n;
+        used.add(n);
+      }
+    },
+    next() {
+      if (pinned != null) {
+        const n2 = pinned;
+        pinned = null;
+        return n2;
+      }
+      while (pos < order.length && used.has(order[pos])) pos++;
+      if (pos >= order.length) {
+        refill();
+        pos = 0;
+      }
+      const n = order[pos++];
+      used.add(n);
+      return n;
+    },
+    // Rewind to a fresh cycle (debug.restart()). A pin survives: it waits
+    // for the next session to consume it, and its line stays marked shown
+    // in the fresh cycle so it cannot be drawn twice before the refill.
+    reset() {
+      rng = mulberry32((seed == null ? SEED : seed) >>> 0);
+      refill();
+      if (pinned != null) used.add(pinned);
+    }
+  };
+}
+
+// src/ticker.js
+var clamp019 = (t) => Math.min(1, Math.max(0, t));
+var SPEED_K = 5.8;
+var READ_X = 0.45;
+var LEAD_S = 1.2;
+var FADE_S = 0.5;
+function createTicker(body) {
+  const el = document.createElement("div");
+  el.id = "ticker";
+  const track = document.createElement("div");
+  track.className = "track";
+  el.appendChild(track);
+  body.appendChild(el);
+  let uiHidden = false;
+  let c0 = 0;
+  let tl = null;
+  let spokenEl = null;
+  let curWord = -2;
+  let lastTau = 0;
+  function fontSizePx() {
+    return parseFloat(getComputedStyle(el).fontSize) || 16;
+  }
+  function begin(quoteObj, t0) {
+    track.textContent = "";
+    spokenEl = null;
+    curWord = -2;
+    const fs = fontSizePx();
+    el.style.fontSize = fs + "px";
+    const words = quoteObj.words;
+    const spans = [];
+    words.forEach((w, i) => {
+      const s = document.createElement("span");
+      s.className = "word";
+      s.textContent = w;
+      track.appendChild(s);
+      spans.push(s);
+      if (i < words.length - 1) track.appendChild(document.createTextNode(" "));
+    });
+    track.appendChild(document.createTextNode("— "));
+    const author = document.createElement("span");
+    author.className = "author";
+    author.textContent = quoteObj.author;
+    track.appendChild(author);
+    const v = fs * SPEED_K;
+    const lead = v * LEAD_S;
+    const c = spans.map((s) => s.offsetLeft + s.offsetWidth / 2);
+    c0 = c[0];
+    const starts = [];
+    const ends = [];
+    const durs = [];
+    for (let i = 0; i < words.length; i++) {
+      const cross = t0 + (lead + c[i] - c0) / v;
+      const d = spans[i].offsetWidth / v;
+      starts.push(cross - d / 2);
+      ends.push(cross + d / 2);
+      durs.push(d);
+    }
+    const authorAt = t0 + (lead + author.offsetLeft + author.offsetWidth / 2 - c0) / v;
+    sessionSpans = spans;
+    tl = { t0, starts, ends, durs, authorAt, v };
+    el.style.opacity = "0";
+  }
+  let sessionSpans = [];
+  function update(tau) {
+    lastTau = tau;
+    if (!tl) return;
+    const bandW = el.clientWidth || window.innerWidth;
+    const lead = tl.v * LEAD_S;
+    const x = bandW * READ_X + lead - c0 - tl.v * (tau - tl.t0);
+    track.style.transform = `translate(${x}px, -50%)`;
+    if (!uiHidden) {
+      el.style.opacity = String(clamp019((tau - tl.t0) / FADE_S));
+    }
+    let wi = -1;
+    for (let i = 0; i < tl.starts.length; i++) {
+      if (tau >= tl.starts[i]) wi = i;
+      else break;
+    }
+    if (wi !== curWord) {
+      curWord = wi;
+      if (spokenEl) spokenEl.classList.remove("spoken");
+      spokenEl = wi >= 0 ? sessionSpans[wi] : null;
+      if (spokenEl) spokenEl.classList.add("spoken");
+    }
+  }
+  return {
+    el,
+    begin,
+    update,
+    timeline: () => tl,
+    wordIndex() {
+      if (!tl) return -1;
+      let wi = -1;
+      for (let i = 0; i < tl.starts.length; i++) {
+        if (lastTau >= tl.starts[i]) wi = i;
+        else break;
+      }
+      return wi;
+    },
+    show() {
+      el.classList.remove("off");
+    },
+    hide() {
+      el.style.opacity = "0";
+      curWord = -2;
+      if (spokenEl) {
+        spokenEl.classList.remove("spoken");
+        spokenEl = null;
+      }
+    },
+    setUiHidden(on) {
+      uiHidden = !!on;
+      el.classList.toggle("off", uiHidden);
+      if (uiHidden) el.style.opacity = "0";
+    },
+    reset() {
+      tl = null;
+      sessionSpans = [];
+      lastTau = 0;
+      track.textContent = "";
+      el.style.fontSize = "";
+      el.style.opacity = "0";
+      curWord = -2;
+      spokenEl = null;
+    }
+  };
+}
+
+// src/philosopher.js
+var T_GLASSES = 1.8;
+var T_QUOTE = 2.8;
+var TAIL = 1.8;
+var MIN_PICKS = 3;
+var GAP_MIN = 50;
+var GAP_STEP = 15;
+var ROT = ["press", "wide", "round", "press"];
+function hashWord(w) {
+  let h = 0;
+  for (let i = 0; i < w.length; i++) h = h * 31 + w.charCodeAt(i) | 0;
+  return Math.abs(h);
+}
+function createPhilosopher({
+  ticker: ticker2,
+  bag: bag2,
+  setGlasses,
+  setMouthShape,
+  setPose,
+  setShot,
+  emit
+}) {
+  let session = null;
+  let fresh = false;
+  let lastEnd = -1e9;
+  let sessions = 0;
+  function buildSegments(s) {
+    const segs = [];
+    const words = s.quote.words;
+    const syl = s.quote.syllables;
+    const { starts, ends } = s.tl;
+    let cursor = 0;
+    for (let i = 0; i < words.length; i++) {
+      if (starts[i] > cursor) segs.push({ t0: cursor, t1: starts[i], shape: "rest" });
+      const n = syl[i];
+      const d = ends[i] - starts[i];
+      const h = hashWord(words[i]);
+      for (let k = 0; k < n; k++) {
+        segs.push({
+          t0: starts[i] + d * k / n,
+          t1: starts[i] + d * (k + 1) / n,
+          shape: k === 0 ? "open" : ROT[(h + k) % ROT.length]
+        });
+      }
+      cursor = ends[i];
+    }
+    segs.push({ t0: cursor, t1: Infinity, shape: "rest" });
+    s.segs = segs;
+  }
+  function shapeAt(s, t) {
+    for (const g of s.segs) {
+      if (t < g.t1) return g.shape;
+    }
+    return "rest";
+  }
+  function start(t, quoteIndex) {
+    let qi = quoteIndex;
+    if (qi == null || qi < 0 || qi >= bag2.total()) qi = bag2.next();
+    const q = bag2.get(qi);
+    session = {
+      quoteIndex: qi,
+      quote: q,
+      t0: t,
+      glassesFired: false,
+      quoteFired: false,
+      endAt: 0,
+      shape: "rest",
+      nextMumble: 0
+      // word index of the next mumble woof
+    };
+    ticker2.begin(q, t + T_QUOTE);
+    session.tl = ticker2.timeline();
+    session.endAt = session.tl.authorAt + TAIL;
+    buildSegments(session);
+    fresh = true;
+    sessions++;
+  }
+  function wantsNow(t, picksSince) {
+    if (picksSince < MIN_PICKS) return false;
+    return t - lastEnd >= GAP_MIN + GAP_STEP * (sessions % 3);
+  }
+  function update(t, dt) {
+    if (!session) return false;
+    const s = session;
+    if (fresh) {
+      fresh = false;
+      setShot("face");
+      setPose("sit");
+      setMouthShape("rest");
+    }
+    if (!s.glassesFired && t >= s.t0 + T_GLASSES) {
+      setGlasses(true);
+      s.glassesFired = true;
+    }
+    if (!s.quoteFired && t >= s.t0 + T_QUOTE) {
+      ticker2.show();
+      s.quoteFired = true;
+    }
+    if (s.quoteFired) {
+      ticker2.update(t);
+      const shape = shapeAt(s, t);
+      if (shape !== s.shape) {
+        setMouthShape(shape);
+        s.shape = shape;
+      }
+      const words = s.quote.words;
+      const starts = s.tl.starts;
+      while (s.nextMumble < words.length && t >= starts[s.nextMumble]) {
+        if (emit) emit("mumble", t);
+        s.nextMumble += 3 + hashWord(words[s.nextMumble]) % 2;
+      }
+    }
+    if (t >= s.endAt) {
+      ticker2.hide();
+      setGlasses(false);
+      setMouthShape("rest");
+      setShot("wide");
+      session = null;
+      lastEnd = t;
+      return true;
+    }
+    return false;
+  }
+  function state() {
+    const total = bag2.total();
+    if (!session) {
+      return {
+        active: false,
+        quoteIndex: -1,
+        wordIndex: -1,
+        wordCount: 0,
+        author: "",
+        quote: "",
+        total
+      };
+    }
+    const s = session;
+    return {
+      active: true,
+      quoteIndex: s.quoteIndex,
+      wordIndex: ticker2.wordIndex(),
+      wordCount: s.quote.words.length,
+      author: s.quote.author,
+      quote: s.quote.quote,
+      total
+    };
+  }
+  function reset() {
+    const had = !!session;
+    session = null;
+    fresh = false;
+    lastEnd = -1e9;
+    sessions = 0;
+    ticker2.reset();
+    bag2.reset();
+    if (had) {
+      setGlasses(false);
+      setMouthShape("rest");
+    }
+  }
+  return { start, update, wantsNow, state, reset };
+}
+
+// src/audio.js
+var EVENT_CAP = 200;
+var MASTER_LEVEL = 0.9;
+function createAudio() {
+  let ctx = null;
+  let master = null;
+  let white = null;
+  let brown = null;
+  let roomTone = false;
+  let muted = false;
+  let events = [];
+  function emit(name, t) {
+    events.push({ name, t });
+    if (events.length > EVENT_CAP) events.shift();
+    if (ctx && !muted) play(name);
+  }
+  function setMuted(on) {
+    muted = !!on;
+    if (master) master.gain.value = muted ? 0 : MASTER_LEVEL;
+  }
+  function reset() {
+    events = [];
+  }
+  function state() {
+    return {
+      muted,
+      masterGain: master ? master.gain.value : muted ? 0 : MASTER_LEVEL,
+      contextState: ctx ? ctx.state : null,
+      roomTone,
+      events: events.slice()
+    };
+  }
+  function unlock() {
+    try {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = muted ? 0 : MASTER_LEVEL;
+        master.connect(ctx.destination);
+        makeNoise();
+        startRoomTone();
+      }
+      if (ctx.state === "suspended") ctx.resume();
+    } catch (e) {
+      ctx = null;
+      master = null;
+      roomTone = false;
+    }
+  }
+  function makeNoise() {
+    const len = Math.floor(ctx.sampleRate * 3);
+    white = ctx.createBuffer(1, len, ctx.sampleRate);
+    brown = ctx.createBuffer(1, len, ctx.sampleRate);
+    const w = white.getChannelData(0);
+    const b = brown.getChannelData(0);
+    let last2 = 0;
+    for (let i = 0; i < len; i++) {
+      const r = Math.random() * 2 - 1;
+      w[i] = r;
+      last2 = (last2 + 0.02 * r) / 1.02;
+      b[i] = last2 * 3.5;
+    }
+  }
+  function startRoomTone() {
+    const src = ctx.createBufferSource();
+    src.buffer = brown;
+    src.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 260;
+    const g = ctx.createGain();
+    g.gain.value = 0.05;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.06;
+    const amt = ctx.createGain();
+    amt.gain.value = 0.014;
+    lfo.connect(amt).connect(g.gain);
+    src.connect(lp).connect(g).connect(master);
+    src.start();
+    lfo.start();
+    roomTone = true;
+  }
+  function noiseSrc(t0, rate) {
+    const s = ctx.createBufferSource();
+    s.buffer = white;
+    if (rate) s.playbackRate.value = rate;
+    s.start(t0, Math.random() * 1.4);
+    return s;
+  }
+  function envGain(t0, attack, decay, peak) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(peak, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(4e-4, t0 + attack + decay);
+    return g;
+  }
+  function play(name) {
+    const t0 = ctx.currentTime + 0.02;
+    if (name === "snore") snore(t0);
+    else if (name === "paw") paw(t0);
+    else if (name === "scratch") scratchS(t0);
+    else if (name === "huff") huff(t0);
+    else if (name === "yawn") yawnS(t0);
+    else if (name === "snort") snort(t0);
+    else if (name === "mumble") mumble(t0);
+    else if (name === "woof") woof(t0);
+  }
+  function snore(t0) {
+    const dur = 2.4;
+    const src = noiseSrc(t0);
+    src.loop = true;
+    src.stop(t0 + dur);
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 380;
+    lp.Q.value = 0.8;
+    const g = envGain(t0, 0.7, 1.5, 0.2);
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 1.3;
+    const amt = ctx.createGain();
+    amt.gain.value = 0.08;
+    lfo.connect(amt).connect(g.gain);
+    lfo.start(t0);
+    lfo.stop(t0 + dur);
+    src.connect(lp).connect(g).connect(master);
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(56, t0);
+    osc.frequency.linearRampToValueAtTime(44, t0 + dur);
+    const og = envGain(t0, 0.8, 1.4, 0.06);
+    osc.connect(og).connect(master);
+    osc.start(t0);
+    osc.stop(t0 + dur);
+  }
+  function paw(t0) {
+    const src = noiseSrc(t0, 0.9 + Math.random() * 0.25);
+    src.stop(t0 + 0.09);
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 700 + Math.random() * 400;
+    const g = envGain(t0, 4e-3, 0.06, 0.09 + Math.random() * 0.04);
+    src.connect(lp).connect(g).connect(master);
+  }
+  function scratchS(t0) {
+    const dur = 0.3;
+    const src = noiseSrc(t0, 0.95 + Math.random() * 0.1);
+    src.stop(t0 + dur);
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 1600 + Math.random() * 500;
+    bp.Q.value = 0.9;
+    const g = envGain(t0, 0.02, 0.26, 0.07);
+    const lfo = ctx.createOscillator();
+    lfo.type = "square";
+    lfo.frequency.value = 26;
+    const amt = ctx.createGain();
+    amt.gain.value = 0.035;
+    lfo.connect(amt).connect(g.gain);
+    lfo.start(t0);
+    lfo.stop(t0 + dur);
+    src.connect(bp).connect(g).connect(master);
+  }
+  function huff(t0) {
+    const src = noiseSrc(t0);
+    src.stop(t0 + 0.4);
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 520 + Math.random() * 120;
+    const g = envGain(t0, 0.03, 0.33, 0.13);
+    src.connect(lp).connect(g).connect(master);
+  }
+  function yawnS(t0) {
+    const dur = 1;
+    const src = noiseSrc(t0);
+    src.stop(t0 + dur);
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(850, t0);
+    lp.frequency.exponentialRampToValueAtTime(260, t0 + dur);
+    const g = envGain(t0, 0.35, 0.6, 0.1);
+    src.connect(lp).connect(g).connect(master);
+  }
+  function snort(t0) {
+    for (const [dt, peak] of [
+      [0, 0.14],
+      [0.17, 0.1]
+    ]) {
+      const src = noiseSrc(t0 + dt);
+      src.stop(t0 + dt + 0.11);
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 640 + Math.random() * 160;
+      bp.Q.value = 1.8;
+      const g = envGain(t0 + dt, 8e-3, 0.09, peak);
+      src.connect(bp).connect(g).connect(master);
+    }
+  }
+  function woof(t0) {
+    const dur = 0.16;
+    const osc = ctx.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(148 + Math.random() * 18, t0);
+    osc.frequency.exponentialRampToValueAtTime(72, t0 + 0.11);
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 420;
+    const g = envGain(t0, 0.01, 0.13, 0.12);
+    osc.connect(lp).connect(g).connect(master);
+    osc.start(t0);
+    osc.stop(t0 + dur);
+    const src = noiseSrc(t0);
+    src.stop(t0 + dur);
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 700;
+    bp.Q.value = 0.8;
+    const ng = envGain(t0, 8e-3, 0.1, 0.035);
+    src.connect(bp).connect(ng).connect(master);
+  }
+  function mumble(t0) {
+    const dur = 0.17;
+    const osc = ctx.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(104 + Math.random() * 14, t0);
+    osc.frequency.exponentialRampToValueAtTime(76, t0 + 0.13);
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 330;
+    const g = envGain(t0, 0.012, 0.14, 0.085);
+    osc.connect(lp).connect(g).connect(master);
+    osc.start(t0);
+    osc.stop(t0 + dur);
+    const src = noiseSrc(t0);
+    src.stop(t0 + dur);
+    const nlp = ctx.createBiquadFilter();
+    nlp.type = "lowpass";
+    nlp.frequency.value = 500;
+    const ng = envGain(t0, 0.01, 0.12, 0.022);
+    src.connect(nlp).connect(ng).connect(master);
+  }
+  return { emit, setMuted, unlock, reset, state };
+}
+
+// src/ui.js
+function createUI({ harness: harness2, params: params2, audio: audio2, getPoe }) {
+  const uiHidden = params2.get("ui") === "0";
+  const wantStart = !uiHidden && (params2.get("start") === "1" || !harness2);
+  let started = !wantStart;
+  let el = null;
+  if (wantStart) {
+    el = document.createElement("div");
+    el.id = "start";
+    const title = document.createElement("h1");
+    title.textContent = "Tap to meet Poe";
+    const hint = document.createElement("p");
+    hint.textContent = "a small dog with big thoughts";
+    el.append(title, hint);
+    el.addEventListener("pointerdown", begin);
+    el.addEventListener("touchend", begin);
+    document.body.appendChild(el);
+  }
+  function begin() {
+    if (started) return;
+    started = true;
+    if (el) el.style.display = "none";
+    if (audio2) audio2.unlock();
+  }
+  const ACTIONS = ["nap", "run", "scratch", "stretch", "philosophy"];
+  const LABELS = {
+    nap: "Nap",
+    run: "Run",
+    scratch: "Scratch",
+    stretch: "Stretch",
+    philosophy: "Philosophise"
+  };
+  const KEYS = {
+    Digit1: "nap",
+    Digit2: "run",
+    Digit3: "scratch",
+    Digit4: "stretch",
+    Digit5: "philosophy"
+  };
+  const ICON_MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const ICON_SOUND_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.7a4.6 4.6 0 0 1 0 6.6M19 6.2a8 8 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  const ICON_SOUND_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  let panelVisible = false;
+  let panelEl = null;
+  let toggleEl = null;
+  let muteEl = null;
+  if (!uiHidden) {
+    const dock = document.createElement("div");
+    dock.id = "dock";
+    toggleEl = document.createElement("button");
+    toggleEl.id = "panel-toggle";
+    toggleEl.type = "button";
+    toggleEl.setAttribute("aria-label", "Show or hide the control panel");
+    toggleEl.innerHTML = ICON_MENU;
+    muteEl = document.createElement("button");
+    muteEl.id = "mute";
+    muteEl.type = "button";
+    muteEl.setAttribute("aria-label", "Mute the sound");
+    dock.append(toggleEl, muteEl);
+    panelEl = document.createElement("div");
+    panelEl.id = "panel";
+    for (const name of ACTIONS) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.action = name;
+      b.textContent = LABELS[name];
+      panelEl.appendChild(b);
+    }
+    document.body.append(dock, panelEl);
+    const act = (name) => () => {
+      const poe2 = getPoe && getPoe();
+      if (poe2) poe2.setBehavior(name);
+    };
+    const flipPanel = () => setPanelVisible(!panelVisible);
+    const flipMute = () => {
+      if (!audio2) return;
+      audio2.setMuted(!audio2.state().muted);
+      renderMute();
+    };
+    for (const b of panelEl.querySelectorAll("button")) {
+      const fire = act(b.dataset.action);
+      b.addEventListener("pointerdown", fire);
+    }
+    toggleEl.addEventListener("pointerdown", flipPanel);
+    muteEl.addEventListener("pointerdown", flipMute);
+    window.addEventListener("keydown", (e) => {
+      if (e.repeat) return;
+      const name = KEYS[e.code];
+      if (name) {
+        e.preventDefault();
+        act(name)();
+      } else if (e.code === "KeyM") {
+        e.preventDefault();
+        flipMute();
+      }
+    });
+    renderMute();
+    setPanelVisible(true);
+  }
+  function renderMute() {
+    if (!muteEl) return;
+    const muted = audio2 ? audio2.state().muted : false;
+    muteEl.innerHTML = muted ? ICON_SOUND_OFF : ICON_SOUND_ON;
+    muteEl.setAttribute("aria-pressed", String(muted));
+    muteEl.setAttribute("aria-label", muted ? "Unmute the sound" : "Mute the sound");
+  }
+  function setPanelVisible(on) {
+    panelVisible = !!on;
+    if (panelEl) panelEl.classList.toggle("hidden", !panelVisible);
+    if (toggleEl) toggleEl.setAttribute("aria-expanded", String(panelVisible));
+  }
+  return {
+    // Whether the demo is running (the start screen never blocks a plain
+    // harness run).
+    started: () => started,
+    // Show or hide the control panel immediately (debug.setPanelVisible in
+    // main.js), whatever its default state was.
+    setPanelVisible,
+    // The ui() hook: whether the demo has started, the panel's real
+    // visibility, and the mute state the audio layer reports.
+    state: () => ({
+      started,
+      panelVisible,
+      muted: audio2 ? audio2.state().muted : false
+    })
+  };
+}
+
+// src/quotes.txt
+var quotes_default = `Such as are thy habitual thoughts, such also will be the character of thy mind; for the soul is dyed by the thoughts. | Marcus Aurelius
+Do not act as if thou wert going to live ten thousand years. Death hangs over thee. | Marcus Aurelius
+Look within. Within is the fountain of good, and it will ever bubble up, if thou wilt ever dig. | Marcus Aurelius
+Remember that to change thy opinion and to follow him who corrects thy error is as consistent with freedom as it is to persist in thy error. | Marcus Aurelius
+Take away thy opinion, and then there is taken away the complaint, "I have been harmed." | Marcus Aurelius
+Nothing happens to any man which he is not formed by nature to bear. | Marcus Aurelius
+It is not death that a man should fear, but he should fear never beginning to live. | Marcus Aurelius
+Receive wealth or prosperity without arrogance; and be ready to let it go. | Marcus Aurelius
+The unexamined life is not worth living. | Socrates
+I am better off than he is,—for he knows nothing, and thinks that he knows; I neither know nor think that I know. | Socrates
+No evil can happen to a good man, either in life or after death. | Socrates
+The hour of departure has arrived, and we go our ways—I to die, and you to live. Which is better God only knows. | Socrates
+Knowledge which is acquired under compulsion obtains no hold on the mind. | Plato
+Learning without thought is labour lost; thought without learning is perilous. | Confucius
+He who knows other men is discerning; he who knows himself is intelligent. | Lao Tzu
+The softest thing in the world dashes against and overcomes the hardest. | Lao Tzu
+Of all that is written, I love only what a person hath written with his blood. | Nietzsche
+Thou great star! What would be thy happiness if thou hadst not those for whom thou shinest! | Nietzsche
+And if thou gaze long into an abyss, the abyss will also gaze into thee. | Nietzsche
+It is the business of the very few to be independent; it is a privilege of the strong. | Nietzsche
+A thought comes when "it" wishes, and not when "I" wish. | Nietzsche
+To be great is to be misunderstood. | Ralph Waldo Emerson
+Trust thyself: every heart vibrates to that iron string. | Ralph Waldo Emerson
+Nothing can bring you peace but yourself. | Ralph Waldo Emerson
+Nothing is at last sacred but the integrity of your own mind. | Ralph Waldo Emerson
+Insist on yourself; never imitate. | Ralph Waldo Emerson
+The only way to have a friend is to be one. | Ralph Waldo Emerson
+The mass of men lead lives of quiet desperation. | Henry David Thoreau
+Simplicity, simplicity, simplicity! | Henry David Thoreau
+Time is but the stream I go a-fishing in. | Henry David Thoreau
+I went to the woods because I wished to live deliberately. | Henry David Thoreau
+Rather than love, than money, than fame, give me truth. | Henry David Thoreau
+Only that day dawns to which we are awake. | Henry David Thoreau
+The cost of a thing is the amount of what I will call life which is required to be exchanged for it. | Henry David Thoreau
+Every man takes the limits of his own field of vision for the limits of the world. | Arthur Schopenhauer
+I think, therefore I am. | René Descartes
+The heart has its reasons, which reason does not know. | Blaise Pascal
+The eternal silence of these infinite spaces frightens me. | Blaise Pascal
+Act only on that maxim whereby thou canst at the same time will that it should become a universal law. | Immanuel Kant
+Custom, then, is the great guide of human life. | David Hume
+He who knows only his own side of the case, knows little of that. | John Stuart Mill
+Over himself, over his own body and mind, the individual is sovereign. | John Stuart Mill
+The only freedom which deserves the name, is that of pursuing our own good in our own way. | John Stuart Mill
+Reading maketh a full man; conference a ready man; and writing an exact man. | Francis Bacon
+Houses are built to live in, and not to look on. | Francis Bacon
+All things excellent are as difficult as they are rare. | Baruch Spinoza
+Blessedness is not the reward of virtue, but virtue itself. | Baruch Spinoza
+The man who has no tincture of philosophy goes through life imprisoned in the prejudices derived from common sense. | Bertrand Russell
+Philosophy, though unable to tell us with certainty what is the true answer to the doubts which it raises, is able to suggest many possibilities which enlarge our thoughts. | Bertrand Russell
+Begin the morning by saying to thyself, I shall meet with the busybody, the ungrateful, arrogant, deceitful, envious, unsocial. | Marcus Aurelius
+The best way of avenging thyself is not to become like the wrong-doer. | Marcus Aurelius
+Be like the promontory against which the waves continually break, but it stands firm and tames the fury of the water around it. | Marcus Aurelius
+Loss is nothing else than change. | Marcus Aurelius
+Whatever any one does or says, I must be emerald and keep my color. | Marcus Aurelius
+A man then must stand erect, not be kept erect by others. | Marcus Aurelius
+Demand not that events should happen as you wish; but wish them to happen as they do happen, and you will go on well. | Epictetus
+Be not elated at any excellence not your own. | Epictetus
+Sickness is an impediment to the body, but not to the will unless itself pleases. | Epictetus
+If you would improve, be content to be thought foolish and dull with regard to externals. | Epictetus
+Never say of anything, “I have lost it,” but, “I have restored it.” | Epictetus
+Whoever then would be free, let him wish nothing, let him decline nothing, which depends on others; else he must necessarily be a slave. | Epictetus
+A man’s master is he who is able to confer or remove whatever that man seeks or shuns. | Epictetus
+Be mostly silent, or speak merely what is needful, and in few words. | Epictetus
+Remember that you are an actor in a drama of such sort as the Author chooses—if short, then in a short one; if long, then in a long one. | Epictetus
+Within our power are opinion, aim, desire, aversion, and, in one word, whatever affairs are our own. | Epictetus
+When, therefore, anyone provokes you, be assured that it is your own opinion which provokes you. | Epictetus
+Always remember what is your own, and what belongs to another; and you will not be disturbed. | Epictetus
+It is not possible that what is by nature free can be disturbed by anything else, or hindered by any other thing than by itself. | Epictetus
+A benefit conferred with haughtiness not only wins no gratitude, but causes dislike. | Seneca
+To hesitate is the next thing to refusing to give, and destroys all claim to gratitude. | Seneca
+Are you not aware, I said, that the soul of man is immortal and imperishable? | Plato
+As it is not one swallow or one fine day that makes a spring, so it is not one day or a short time that makes a man blessed and happy. | Aristotle
+Happiness is manifestly something final and self-sufficient, being the end of all things which are and may be done. | Aristotle
+Virtue then is in a sense a mean state, since it certainly has an aptitude for aiming at the mean. | Aristotle
+A man may move rightly in his social orbit, without revolving rightly on his own axis. | Aristotle
+What you do not want done to yourself, do not do to others. | Confucius
+The superior man is satisfied and composed; the mean man is always full of distress. | Confucius
+When you know a thing, to hold that you know it; and when you do not know a thing, to allow that you do not know it;—this is knowledge. | Confucius
+He who overcomes others is strong; he who overcomes himself is mighty. | Lao Tzu
+The sage does not accumulate for himself. | Lao Tzu
+I tell you: one must still have chaos in one, to give birth to a dancing star. | Nietzsche
+Man is something that is to be surpassed. | Nietzsche
+I should only believe in a God that would know how to dance. | Nietzsche
+He who fights with monsters should be careful lest he thereby become a monster. | Nietzsche
+Insanity in individuals is something rare—but in groups, parties, nations, and epochs it is the rule. | Nietzsche
+The thought of suicide is a great consolation: by means of it one gets successfully through many a bad night. | Nietzsche
+Without music life would be a mistake. | Nietzsche
+A foolish consistency is the hobgoblin of little minds, adored by little statesmen and philosophers and divines. | Ralph Waldo Emerson
+Whoso would be a man, must be a nonconformist. | Ralph Waldo Emerson
+A man is a bundle of relations, a knot of roots, whose flower and fruitage is the world. | Ralph Waldo Emerson
+Men esteem truth remote, in the outskirts of the system, behind the farthest star, before Adam and after the last man. | Henry David Thoreau
+Every generation laughs at the old fashions, but follows religiously the new. | Henry David Thoreau
+A wise man, therefore, proportions his belief to the evidence. | David Hume
+He who does anything because it is the custom, makes no choice. | John Stuart Mill
+He who chooses his plan for himself, employs all his faculties. | John Stuart Mill
+A man that hath no virtue in himself, ever envieth virtue in others. | Francis Bacon
+Wisdom for a man's self is, in many branches thereof, a depraved thing. | Francis Bacon
+It is the wisdom of crocodiles, that shed tears when they would devour. | Francis Bacon
+Death hath this also; that it openeth the gate to good fame, and extinguisheth envy. | Francis Bacon
+It is not from space that I must seek my dignity, but from the government of my thought. | Blaise Pascal
+Men seek rest in a struggle against difficulties; and when they have conquered these, rest becomes insufferable. | Blaise Pascal
+Man is then only disguise, falsehood, and hypocrisy, both in himself and in regard to others. | Blaise Pascal
+Everything, in so far as it is in itself, endeavours to persist in its own being. | Baruch Spinoza
+Thou madest us for Thyself, and our heart is restless, until it repose in Thee. | Saint Augustine
+If no one asks me, I know: if I wish to explain it to one that asketh, I know not. | Saint Augustine
+It is much safer to be feared than loved, when, of the two, either must be dispensed with. | Niccolò Machiavelli
+Of a truth, need and boredom are the two poles of human life. | Arthur Schopenhauer
+A man may call to mind the face of his friend, but not his own. | Arthur Schopenhauer
+Fire tries gold, misfortune tries brave men. | Seneca
+Life is long enough, if you know how to use it. | Seneca
+That which is too little for luxury, is abundantly enough for nature. | Seneca
+`;
+
+// src/main.js
+var params = new URLSearchParams(window.location.search);
+var harness = params.has("harness");
+var audio = createAudio();
+window.addEventListener("pointerdown", () => audio.unlock());
+window.addEventListener("touchend", () => audio.unlock());
+var ui = createUI({ harness, params, audio, getPoe: () => poe });
+var renderer = new THREE14.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE14.ACESFilmicToneMapping;
+renderer.outputColorSpace = THREE14.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+var scene = new THREE14.Scene();
+scene.background = new THREE14.Color(1053206);
+var camera = new THREE14.PerspectiveCamera(
+  50,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  100
+);
+camera.position.set(0, 2, 5.5);
+camera.lookAt(0, 0.9, 0);
+var room = buildRoom(scene, renderer);
+var lighting = buildLighting(scene, renderer);
+var furniture = buildFurniture(scene, renderer);
+var quotes = parseQuotes(quotes_default);
+var bag = createQuoteBag(quotes);
+var quoteParam = parseInt(params.get("quote"), 10);
+if (quoteParam >= 0) bag.pin(quoteParam);
+var ticker = createTicker(document.body);
+if (params.get("ui") === "0") ticker.setUiHidden(true);
+var poe;
+var director;
+var philosopher = createPhilosopher({
+  ticker,
+  bag,
+  setGlasses: (on) => poe.setGlasses(on),
+  setMouthShape: (name) => poe.setMouthShape(name),
+  setPose: (name) => poe.setPose(name),
+  setShot: (name) => director.setShot(name),
+  emit: (name, t) => audio.emit(name, t)
+});
+poe = buildPoe(scene, {
+  ottomanAt: furniture.ottomanAt(),
+  napSpots: furniture.napSpots(),
+  initialBehavior: params.get("behav") || "idle",
+  philosopher,
+  emit: (name, t) => audio.emit(name, t),
+  getCamPos: () => camera.position
+});
+var presets = { ...furniture.presets, ...poe.presets };
+var camParam = params.get("cam");
+var camPreset = camParam && camParam !== "wide" ? presets[camParam] : null;
+if (camPreset) {
+  camera.position.set(...camPreset.pos);
+  camera.lookAt(...camPreset.target);
+}
+director = createDirector(camera, {
+  wide: { pos: [0, 2, 5.5], target: [0, 0.9, 0] },
+  face: presets.face,
+  getSubject: () => poe.position(),
+  getHead: () => poe.worldOf("head")
+});
+director.setStatic(!!camPreset);
+function applySim() {
+  const t = clock.t;
+  const dt = Math.max(0, t - lastT);
+  lastT = t;
+  lighting.update(t);
+  poe.update(t, dt);
+  director.update(t, dt);
+}
+var clock = new Clock();
+var lastT = 0;
+applySim();
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  if (!ui.started()) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const nx = (e.clientX - r.left) / r.width * 2 - 1;
+  const ny = -((e.clientY - r.top) / r.height) * 2 + 1;
+  if (poe.hitTest(camera, nx, ny)) poe.react(clock.t);
+});
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+window.addEventListener("resize", onResize);
+var last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min((now - last) / 1e3, 0.1);
+  last = now;
+  if (!harness) clock.advance(dt);
+  applySim();
+  renderer.render(scene, camera);
+  demo.frame++;
+  if (!demo.ready) demo.ready = true;
+}
+requestAnimationFrame(loop);
+var demo = {
+  ready: false,
+  frame: 0,
+  // Advance simulated time by `seconds` (only way time moves under
+  // harness=1).
+  step(seconds) {
+    clock.advance(seconds);
+    applySim();
+  },
+  // Simulated time in seconds.
+  time() {
+    return clock.t;
+  },
+  // World position of Poe (the subject the checks follow).
+  subject() {
+    return poe.position();
+  },
+  // Poe himself (t004 body, t005 face, t007 rig, t008 behaviours): position,
+  // build, shadows, coat markings, modelled face features, jaw state, pose,
+  // life layers and the current behaviour/run state.
+  poe: {
+    position: () => poe.position(),
+    build: () => poe.build(),
+    castsShadow: () => poe.castsShadow(),
+    markings: () => poe.markings(),
+    coat: () => poe.coat(),
+    face: () => poe.face(),
+    jaw: () => poe.jaw(),
+    glasses: () => poe.glasses(),
+    glassesInfo: () => poe.glassesInfo(),
+    pose: () => poe.pose(),
+    rig: () => poe.rigInfo(),
+    life: () => poe.life(),
+    worldOf: (name) => poe.worldOf(name),
+    behavior: () => poe.behavior(),
+    run: () => poe.run(),
+    // The sit-and-scratch state, the quiet extra's state and the activity
+    // chooser's pick log (t010).
+    scratch: () => poe.scratch(),
+    extra: () => poe.extra(),
+    choices: () => poe.choices(),
+    // The tap reaction (t014): {name, t} of the most recent tap on the
+    // body, or null before the first tap.
+    reaction: () => poe.reaction()
+  },
+  // The room shell: floor, walls, rug (t002).
+  room() {
+    return room.info();
+  },
+  // The evening lighting setup (t002).
+  lighting() {
+    return lighting.info();
+  },
+  // The furniture and small props (t003).
+  furniture() {
+    return furniture.info();
+  },
+  // Colour and intensity of the off-screen TV glow light (t002).
+  tvLight() {
+    return lighting.tvLight();
+  },
+  camera() {
+    return { x: camera.position.x, y: camera.position.y, z: camera.position.z };
+  },
+  // The directed camera's state (t011): the current shot name ("wide" or
+  // "face", "static" while a cam= preset holds), the vertical field of view
+  // in degrees and whether the follow shift is active.
+  cameraInfo() {
+    return director.info();
+  },
+  // Philosopher mode (t012): the active quote's session state — whether a
+  // quote plays, its 0-based line in quotes.txt, the word being spoken, the
+  // parsed quote and author, and how many quotes were parsed in total.
+  philosophy() {
+    return philosopher.state();
+  },
+  // The generated sound (t013): mute state, the master gain's value, the
+  // AudioContext's state (null before the first pointer interaction),
+  // whether the room tone runs, and the recent sound events {name, t}.
+  audio() {
+    return audio.state();
+  },
+  // The UI state (t014): whether the demo has started (the start screen
+  // tapped or skipped), the button panel's visibility and the mute state.
+  ui() {
+    return ui.state();
+  },
+  debug: {
+    // Rewind to the initial state: time 0, RNG re-seeded, scene re-posed.
+    restart() {
+      clock.reset();
+      lastT = 0;
+      poe.reset();
+      director.reset();
+      audio.reset();
+      applySim();
+    },
+    // Begin a smooth glide to the named shot (t011): "wide" or "face".
+    cameraShot(name) {
+      director.setShot(name);
+    },
+    // Set the jaw's target opening, 0 closed .. 1 wide open; step() moves
+    // the jaw towards it (t005).
+    setJawOpen(x) {
+      poe.setJawOpen(x);
+    },
+    // Set the mouth's speech-like shape by name (t017): rest, open, wide,
+    // round or press; step() blends the jaw and lip shaping towards it.
+    setMouthShape(name) {
+      poe.setMouthShape(name);
+    },
+    // Start the glasses' appear (true) or disappear (false) animation (t006).
+    setGlasses(on) {
+      poe.setGlasses(on);
+    },
+    // Begin an eased transition to the named pose (t007): stand, sit, lie,
+    // curl or sprawl. pose().name becomes the target at once.
+    setPose(name) {
+      poe.setPose(name);
+    },
+    // Start the named behaviour (t008), same names as the behav= URL
+    // parameter; anything but "run" eases back out of the run to a stand.
+    setBehavior(name) {
+      poe.setBehavior(name);
+    },
+    // Begin a philosopher session (t012) now, optionally pinning its quote
+    // to line `quoteIndex` of quotes.txt.
+    startPhilosophy(quoteIndex) {
+      if (quoteIndex != null && quoteIndex >= 0) bag.pin(quoteIndex);
+      poe.setBehavior("philosophy");
+    },
+    // Mute/unmute the sound (t013) through the master gain; the mute button
+    // (t015) reuses this.
+    setMuted(on) {
+      audio.setMuted(on);
+    },
+    // Show or hide the control panel immediately (t015): the checks use it
+    // so they never depend on the panel's default state.
+    setPanelVisible(on) {
+      ui.setPanelVisible(on);
+    }
+  }
+};
+window.__demo = demo;
+</script>
+</body>
+</html>
