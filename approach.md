@@ -225,9 +225,10 @@ Debug setters, for `js` actions in checks (never by probes):
 - Input is Pointer Events throughout (`pointerdown/move/up`), so mouse,
   touch and pen all work; tapping Poe is a raycast from the pointer.
 - The button panel uses large tap targets (≥44 px) on coarse pointers
-  (`matchMedia('(pointer: coarse)')` and after first touch), sits in a
-  bottom corner clear of the ticker, and collapses to a small toggle when
-  hidden; keyboard shortcuts simply don't exist on touch.
+  (`matchMedia('(pointer: coarse)')` and after first touch), sits in the
+  top-right corner clear of the bottom ticker band, and hides behind a
+  small always-visible toggle (with the mute button) in the same corner;
+  keyboard shortcuts simply don't exist on touch.
 - The ticker band spans the viewport width with `clamp()`-sized text so a
   long quote stays readable on a 393 px-wide phone; the author's name wraps
   onto the line only if it fits.
