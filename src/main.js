@@ -31,8 +31,9 @@ window.addEventListener('touchend', () => audio.unlock());
 
 // The start screen (t014): "Tap to meet Poe" over the dimmed room; under a
 // plain harness run it is skipped (the demo runs straight away) unless
-// start=1 forces it.
-const ui = createUI({ harness, params, audio });
+// start=1 forces it. The control panel (t015) lives in the same module;
+// getPoe wires its buttons to the behaviour machine once Poe exists.
+const ui = createUI({ harness, params, audio, getPoe: () => poe });
 
 // --- renderer -----------------------------------------------------------
 
@@ -332,6 +333,12 @@ const demo = {
     // (t015) reuses this.
     setMuted(on) {
       audio.setMuted(on);
+    },
+
+    // Show or hide the control panel immediately (t015): the checks use it
+    // so they never depend on the panel's default state.
+    setPanelVisible(on) {
+      ui.setPanelVisible(on);
     },
   },
 };

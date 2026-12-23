@@ -72,3 +72,8 @@
 - Check probe values are truncated to ~150 characters in the printed output
   and in result.json, so a JSON-string probe hides its tail; numeric probes
   print in full — use those for diagnostics.
+- The harness's `click`/`tap` actions deliver real pointer events: a
+  `pointerdown` listener on a DOM control fires for both mouse clicks and
+  device taps, so pointerdown-only controls work for every input; adding a
+  `click` listener too fires a second time from the click synthesised
+  after a tap (a toggle would flip twice).
